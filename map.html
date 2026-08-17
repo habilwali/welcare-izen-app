@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Mediclinic Welcome</title>
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    font-family: Arial, sans-serif;
+    background: url('imgs/wellcarebg.png') no-repeat center center / cover;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* TOP BAR */
+  .top-bar {
+    height: 150px;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 0 20px;
+    z-index: 10;
+    background: rgba(255,255,255,0.2);
+  }
+
+  .top-bar .right { display: flex; align-items: flex-start; }
+.top-bar .right img {
+  height: 110px;
+  margin-top: 5px;
+}
+  .left, .center { font-weight: 800; font-size: 30px; margin-top: 25px; }
+/* MAIN CONTENT / MAP */
+.map-container {
+    flex: 1;
+    width: 100%;
+    height: 100vh; /* make it full viewport height */
+    background: url('imgs/map.jpeg') no-repeat center center;
+    background-size: cover; /* ensures it fills container */
+    z-index: 5;
+    overflow: hidden; /* hide anything that overflows */
+}
+
+ 
+
+</style>
+<link rel="stylesheet" href="css/menu.css">
+
+
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="left" id="guestInfo">Welcome Guest | Room 1001</div>
+    <div class="center" id="dateTime">-- -- ---- | --:--</div>
+    <div class="right">
+      <img class="logo" src="imgs/Mediclicnic.png" alt="Logo">
+    </div>
+  </div>
+
+  <!-- MAP SECTION -->
+  <div class="map-container"></div>
+
+  <!-- BOTTOM MENU -->
+  <div id="tv-bottom-bar">
+    <div class="tv-item"><div class="icon-box">☰</div> Back</div>
+    <div class="tv-item"><div class="icon-box">OK + ▲/ ▼</div> Zoom In/out</div>
+    <div class="tv-item"><div class="icon-box">▲ ▼</div> Scroll Content</div>
+    <div class="tv-item"><div class="icon-box">📄</div> <span id="totalPages">0</span> Pages</div>
+  </div>
+
+  <script>
+    /* ================= SERVER DATE & TIME ================= */
+    const SERVER_TIME_URL = "http://10.199.12.11/iptv-cms/api/get_server_time.php";
+    let serverTimestampMs = 0;
+    let serverTimeSyncedAt = 0;
+    let headerDateTimeInterval = null;
+    let headerDateTimeSyncInterval = null;
+
+    function parseDubaiPartsFromMs(ms) {
+      const dubaiDate = new Date(ms + (4 * 60 * 60 * 1000));
+      return {
+        day: dubaiDate.getUTCDay(),
+        date: dubaiDate.getUTCDate(),
+        month: dubaiDate.getUTCMonth(),
+        year: dubaiDate.getUTCFullYear(),
+        hours: dubaiDate.getUTCHours(),
+        minutes: dubaiDate.getUTCMinutes()
+      };
+    }
+
+    function formatHeaderDateTime(ms) {
+      const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const months = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      const parts = parseDubaiPartsFromMs(ms);
+      const minutes = String(parts.minutes).padStart(2, "0");
+      const ampm = parts.hours >= 12 ? "PM" : "AM";
+      const hour12 = parts.hours % 12 || 12;
+      return `${days[parts.day]}, ${String(parts.date).padStart(2, "0")} ${months[parts.month]} ${parts.year} | ${String(hour12).padStart(2, "0")}:${minutes} ${ampm}`;
+    }
+
+    function getServerNowMs() {
+      if (serverTimestampMs && serverTimeSyncedAt) {
+        return serverTimestampMs + (Date.now() - serverTimeSyncedAt);
+      }
+      return Date.now();
+    }
+
+    function updateHeaderDateTime(elementId) {
+      const el = document.getElementById(elementId || "dateTime");
+      if (!el) return;
+      el.textContent = formatHeaderDateTime(getServerNowMs());
+    }
+
+    function parseServerTime(data) {
+      if (data.iso) {
+        const isoMs = new Date(data.iso).getTime();
+        if (!Number.isNaN(isoMs)) return isoMs;
+      }
+      if (data.timestamp_ms) {
+        const timestampMs = Number(data.timestamp_ms);
+        if (!Number.isNaN(timestampMs)) return timestampMs;
+      }
+      throw new Error("invalid server time");
+    }
+
+    async function syncHeaderServerTime() {
+      try {
+        const startedAt = Date.now();
+        const response = await fetch(SERVER_TIME_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("server time fetch failed");
+        const data = await response.json();
+        serverTimestampMs = parseServerTime(data);
+        serverTimeSyncedAt = startedAt;
+      } catch (error) {
+        console.error("Error syncing server time:", error);
+      }
+    }
+
+    function initHeaderDateTime(elementId) {
+      const targetId = elementId || "dateTime";
+      if (headerDateTimeInterval) clearInterval(headerDateTimeInterval);
+      if (headerDateTimeSyncInterval) clearInterval(headerDateTimeSyncInterval);
+      updateHeaderDateTime(targetId);
+      syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+      headerDateTimeInterval = setInterval(function() { updateHeaderDateTime(targetId); }, 1000);
+      headerDateTimeSyncInterval = setInterval(function() {
+        syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+      }, 3600000);
+    }
+
+    // MAC Address Detection Function
+    function getMacAddress(callback) {
+      try {
+        if (typeof tizen !== 'undefined' && tizen.systeminfo) {
+          tizen.systeminfo.getPropertyValue("ETHERNET_NETWORK",
+            function (ethernet) {
+              callback(ethernet.macAddress || "00:00:00:00:00:00");
+            },
+            function () {
+              tizen.systeminfo.getPropertyValue("WIFI_NETWORK",
+                function (wifi) { callback(wifi.macAddress || "00:00:00:00:00:00"); },
+                function () { callback("00:00:00:00:00:00"); }
+              );
+            }
+          );
+        } else {
+          callback("12:12:12:12:12:12"); // fallback MAC for browser
+        }
+      } catch (e) {
+        callback("12:12:12:12:12:12");
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      initHeaderDateTime("dateTime");
+
+      // Get MAC and fetch guest info
+      getMacAddress(function(macAddress){
+        console.log("Detected MAC:", macAddress);
+        const apiUrl = `http://10.199.12.11/iptv-cms/api/welcome_api.php?mac_address=${macAddress}`;
+        fetch(apiUrl)
+          .then(res => res.json())
+          .then(data => {
+            if(data && data.room_number){
+              document.getElementById("guestInfo").textContent =
+                `Welcome ${data.client_name} `;
+            }
+          })
+          .catch(err => console.error("API error:", err));
+      });
+    });
+
+    // Handle back / return keys
+    document.addEventListener("keydown", function(e) {
+      const backKeys = ["Backspace","Escape","Return","Enter"];
+      const backKeyCodes = [10009,27,13];
+      if(backKeys.includes(e.key) || backKeyCodes.includes(e.keyCode)){
+        window.location.href = "home.html";
+        e.preventDefault();
+      }
+    });
+
+    // Register Tizen remote keys
+    if(typeof tizen !== "undefined" && tizen.tvinputdevice){
+      tizen.tvinputdevice.registerKey("Return");
+      tizen.tvinputdevice.registerKey("Enter");
+    }
+
+    function loadGuestData() {}
+    function loadCategories() {}
+  </script>
+
+  <script src="$WEBAPIS/webapis/webapis.js"></script>
+  <script src="js/cast.js"></script>
+
+</body>
+</html>

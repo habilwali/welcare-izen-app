@@ -1,0 +1,95 @@
+[
+  {
+    "continent": "Middle East",
+    "countries": [
+      { "code": "AE", "name": "United Arab Emirates", "capital": "Abu Dhabi", "time_zone": "Asia/Dubai" },
+      { "code": "SA", "name": "Saudi Arabia", "capital": "Riyadh", "time_zone": "Asia/Riyadh" },
+      { "code": "QA", "name": "Qatar", "capital": "Doha", "time_zone": "Asia/Qatar" },
+      { "code": "KW", "name": "Kuwait", "capital": "Kuwait City", "time_zone": "Asia/Kuwait" },
+      { "code": "OM", "name": "Oman", "capital": "Muscat", "time_zone": "Asia/Muscat" },
+      { "code": "BH", "name": "Bahrain", "capital": "Manama", "time_zone": "Asia/Bahrain" },
+      { "code": "JO", "name": "Jordan", "capital": "Amman", "time_zone": "Asia/Amman" },
+      { "code": "IQ", "name": "Iraq", "capital": "Baghdad", "time_zone": "Asia/Baghdad" },
+      { "code": "IL", "name": "Israel", "capital": "Jerusalem", "time_zone": "Asia/Jerusalem" }
+    ]
+  },
+  {
+    "continent": "Asia",
+    "countries": [
+      { "code": "PK", "name": "Pakistan", "capital": "Islamabad", "time_zone": "Asia/Karachi" },
+      { "code": "IN", "name": "India", "capital": "New Delhi", "time_zone": "Asia/Kolkata" },
+      { "code": "CN", "name": "China", "capital": "Beijing", "time_zone": "Asia/Shanghai" },
+      { "code": "JP", "name": "Japan", "capital": "Tokyo", "time_zone": "Asia/Tokyo" },
+      { "code": "KR", "name": "South Korea", "capital": "Seoul", "time_zone": "Asia/Seoul" },
+      { "code": "BD", "name": "Bangladesh", "capital": "Dhaka", "time_zone": "Asia/Dhaka" },
+      { "code": "LK", "name": "Sri Lanka", "capital": "Sri Jayawardenepura Kotte", "time_zone": "Asia/Colombo" },
+      { "code": "NP", "name": "Nepal", "capital": "Kathmandu", "time_zone": "Asia/Kathmandu" },
+      { "code": "ID", "name": "Indonesia", "capital": "Jakarta", "time_zone": "Asia/Jakarta" },
+      { "code": "TH", "name": "Thailand", "capital": "Bangkok", "time_zone": "Asia/Bangkok" },
+      { "code": "SG", "name": "Singapore", "capital": "Singapore", "time_zone": "Asia/Singapore" },
+      { "code": "MY", "name": "Malaysia", "capital": "Kuala Lumpur", "time_zone": "Asia/Kuala_Lumpur" },
+      { "code": "PH", "name": "Philippines", "capital": "Manila", "time_zone": "Asia/Manila" },
+      { "code": "VN", "name": "Vietnam", "capital": "Hanoi", "time_zone": "Asia/Ho_Chi_Minh" }
+    ]
+  },
+  {
+    "continent": "Africa",
+    "countries": [
+      { "code": "EG", "name": "Egypt", "capital": "Cairo", "time_zone": "Africa/Cairo" },
+      { "code": "NG", "name": "Nigeria", "capital": "Abuja", "time_zone": "Africa/Lagos" },
+      { "code": "ZA", "name": "South Africa", "capital": "Pretoria", "time_zone": "Africa/Johannesburg" },
+      { "code": "KE", "name": "Kenya", "capital": "Nairobi", "time_zone": "Africa/Nairobi" },
+      { "code": "ET", "name": "Ethiopia", "capital": "Addis Ababa", "time_zone": "Africa/Addis_Ababa" },
+      { "code": "GH", "name": "Ghana", "capital": "Accra", "time_zone": "Africa/Accra" },
+      { "code": "TZ", "name": "Tanzania", "capital": "Dodoma", "time_zone": "Africa/Dar_es_Salaam" },
+      { "code": "DZ", "name": "Algeria", "capital": "Algiers", "time_zone": "Africa/Algiers" },
+      { "code": "MA", "name": "Morocco", "capital": "Rabat", "time_zone": "Africa/Casablanca" },
+      { "code": "UG", "name": "Uganda", "capital": "Kampala", "time_zone": "Africa/Kampala" }
+    ]
+  },
+  {
+    "continent": "Europe",
+    "countries": [
+      { "code": "GB", "name": "United Kingdom", "capital": "London", "time_zone": "Europe/London" },
+      { "code": "FR", "name": "France", "capital": "Paris", "time_zone": "Europe/Paris" },
+      { "code": "DE", "name": "Germany", "capital": "Berlin", "time_zone": "Europe/Berlin" },
+      { "code": "IT", "name": "Italy", "capital": "Rome", "time_zone": "Europe/Rome" },
+      { "code": "ES", "name": "Spain", "capital": "Madrid", "time_zone": "Europe/Madrid" },
+      { "code": "NL", "name": "Netherlands", "capital": "Amsterdam", "time_zone": "Europe/Amsterdam" },
+      { "code": "CH", "name": "Switzerland", "capital": "Bern", "time_zone": "Europe/Zurich" },
+      { "code": "BE", "name": "Belgium", "capital": "Brussels", "time_zone": "Europe/Brussels" },
+      { "code": "SE", "name": "Sweden", "capital": "Stockholm", "time_zone": "Europe/Stockholm" },
+      { "code": "PL", "name": "Poland", "capital": "Warsaw", "time_zone": "Europe/Warsaw" }
+    ]
+  },
+  {
+    "continent": "North America",
+    "countries": [
+      { "code": "US", "name": "United States", "capital": "Washington, D.C.", "time_zone": "America/New_York" },
+      { "code": "CA", "name": "Canada", "capital": "Ottawa", "time_zone": "America/Toronto" },
+      { "code": "MX", "name": "Mexico", "capital": "Mexico City", "time_zone": "America/Mexico_City" },
+      { "code": "CU", "name": "Cuba", "capital": "Havana", "time_zone": "America/Havana" },
+      { "code": "PA", "name": "Panama", "capital": "Panama City", "time_zone": "America/Panama" }
+    ]
+  },
+  {
+    "continent": "South America",
+    "countries": [
+      { "code": "BR", "name": "Brazil", "capital": "Brasília", "time_zone": "America/Sao_Paulo" },
+      { "code": "AR", "name": "Argentina", "capital": "Buenos Aires", "time_zone": "America/Argentina/Buenos_Aires" },
+      { "code": "CL", "name": "Chile", "capital": "Santiago", "time_zone": "America/Santiago" },
+      { "code": "CO", "name": "Colombia", "capital": "Bogotá", "time_zone": "America/Bogota" },
+      { "code": "PE", "name": "Peru", "capital": "Lima", "time_zone": "America/Lima" },
+      { "code": "VE", "name": "Venezuela", "capital": "Caracas", "time_zone": "America/Caracas" }
+    ]
+  },
+  {
+    "continent": "Oceania",
+    "countries": [
+      { "code": "AU", "name": "Australia", "capital": "Canberra", "time_zone": "Australia/Sydney" },
+      { "code": "NZ", "name": "New Zealand", "capital": "Wellington", "time_zone": "Pacific/Auckland" },
+      { "code": "FJ", "name": "Fiji", "capital": "Suva", "time_zone": "Pacific/Fiji" },
+      { "code": "PG", "name": "Papua New Guinea", "capital": "Port Moresby", "time_zone": "Pacific/Port_Moresby" }
+    ]
+  }
+]

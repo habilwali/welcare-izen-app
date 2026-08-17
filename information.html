@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mediclinic - Facilities</title>
+<style>
+:root {
+  --primary-blue: #0094d4;
+  --tab-inactive: #b6aea4;
+  --footer-bg: #d1d1d1;
+  --content-grey: #ececec;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Samsung Sans', Arial, sans-serif;
+  background: url('imgs/wellcarebg.png') no-repeat center center / cover;
+  color: #000;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ================= TOP BAR ================= */
+.top-bar {
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  z-index: 10;
+  background-color: rgba(211, 211, 211, 0.4);
+  height: 120px;
+}
+
+.top-bar .left, .top-bar .center {
+  font-weight: 800;
+  margin-top: 25px;
+  font-size: 30px;
+}
+
+.top-bar .right img {
+  height: 110px;
+  margin-top: 5px;
+}
+
+/* ================= TABS ================= */
+.group-tabs {
+  display: flex;
+  background-color: var(--tab-inactive);
+  height: 85px;
+  align-items: stretch;
+  margin-bottom: 30px;
+}
+
+.nav-arrow {
+  width: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 45px;
+  color: #333;
+  background: rgba(0,0,0,0.05);
+}
+
+#groupTabs { 
+  display: flex; 
+  flex: 1; 
+  overflow: hidden; 
+}
+
+.group-tab {
+  flex: 0 0 33.33%; 
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 700;
+  border-right: 1px solid rgba(255,255,255,0.3);
+}
+
+.group-tab.active {
+  background-color: var(--primary-blue);
+  color: white;
+  border-bottom: 5px solid #fff;
+}
+
+/* ================= MAIN CONTENT ================= */
+.main {
+  display: flex;
+  flex: 1;
+  background-color: #c9c2b9;
+  margin: 0 40px 110px 40px; 
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+}
+
+.left-panel { flex: 1.2; background: #c9c2b9; }
+.left-panel img { width: 100%; height: 100%; object-fit: cover; }
+
+
+.right-panel {
+  flex: 1;
+  padding: 50px;
+  overflow-y: auto;
+  background-color: #c9c2b9; /* Light grey background from your UI */
+  scroll-behavior: smooth;
+}
+
+/* Heading: Fixed at 42px for clear section identification */
+.right-panel h2 { 
+  font-size: 42px; 
+  margin-bottom: 25px; 
+  font-weight: 800; 
+  color: #1a1a1a; 
+  display: block;
+}
+
+/* Paragraphs & API Content: 
+   We target 'p' and the container itself to catch raw text from APIs */
+.right-panel, 
+.right-panel p, 
+.right-panel div, 
+.right-panel span { 
+  font-size: 32px !important; 
+  line-height: 1.6 !important; 
+  font-weight: 600; 
+  color: #333333; 
+  margin-bottom: 20px;
+}
+
+/* Ensure the text doesn't get cut off on the right */
+#facilityText {
+  width: 100%;
+  word-wrap: break-word;
+}
+
+
+
+</style>
+
+<link rel="stylesheet" href="css/menu.css">
+
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="left" id="guestInfo">Welcome Guest | Room --</div>
+    <div class="center" id="dateTime">-- -- ---- | --:--</div>
+    <div class="right">
+      <img src="imgs/Mediclicnic.png" alt="Mediclinic">
+    </div>
+  </div>
+
+  <div class="group-tabs">
+    <div class="nav-arrow">❮</div>
+    <div id="groupTabs"></div>
+    <div class="nav-arrow">❯</div>
+  </div>
+
+  <div class="main">
+    <div class="left-panel">
+      <img id="facilityImage" src="" alt="">
+    </div>
+    <div class="right-panel" id="scrollContainer">
+        <h2 id="facilityTitle">Loading Facilities...</h2>
+        <div id="facilityText"></div>
+    </div>
+  </div>
+
+ <div id="tv-bottom-bar">
+  <div class="tv-item">
+    <span class="icon-box"><img src="imgs/menu.png" alt="Back" /></span> Back
+  </div>
+
+  <div class="tv-item">
+    <span class="icon-box"><img src="imgs/right.png" alt="Select Category" /></span> Select Category
+  </div>
+  <div class="tv-item">
+    <span class="icon-box"><img src="imgs/up1.png" alt="Scroll Content" /></span> Scroll Content
+  </div>
+</div>
+
+
+<script>
+/* ================= SERVER DATE & TIME ================= */
+const SERVER_TIME_URL = "http://10.199.12.11/iptv-cms/api/get_server_time.php";
+let serverTimestampMs = 0;
+let serverTimeSyncedAt = 0;
+let headerDateTimeInterval = null;
+let headerDateTimeSyncInterval = null;
+
+function parseDubaiPartsFromMs(ms) {
+  const dubaiDate = new Date(ms + (4 * 60 * 60 * 1000));
+  return {
+    day: dubaiDate.getUTCDay(),
+    date: dubaiDate.getUTCDate(),
+    month: dubaiDate.getUTCMonth(),
+    year: dubaiDate.getUTCFullYear(),
+    hours: dubaiDate.getUTCHours(),
+    minutes: dubaiDate.getUTCMinutes()
+  };
+}
+
+function formatHeaderDateTime(ms) {
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  const parts = parseDubaiPartsFromMs(ms);
+  const minutes = String(parts.minutes).padStart(2, "0");
+  const ampm = parts.hours >= 12 ? "PM" : "AM";
+  const hour12 = parts.hours % 12 || 12;
+  return `${days[parts.day]}, ${String(parts.date).padStart(2, "0")} ${months[parts.month]} ${parts.year} | ${String(hour12).padStart(2, "0")}:${minutes} ${ampm}`;
+}
+
+function getServerNowMs() {
+  if (serverTimestampMs && serverTimeSyncedAt) {
+    return serverTimestampMs + (Date.now() - serverTimeSyncedAt);
+  }
+  return Date.now();
+}
+
+function updateHeaderDateTime(elementId) {
+  const el = document.getElementById(elementId || "dateTime");
+  if (!el) return;
+  el.textContent = formatHeaderDateTime(getServerNowMs());
+}
+
+function parseServerTime(data) {
+  if (data.iso) {
+    const isoMs = new Date(data.iso).getTime();
+    if (!Number.isNaN(isoMs)) return isoMs;
+  }
+  if (data.timestamp_ms) {
+    const timestampMs = Number(data.timestamp_ms);
+    if (!Number.isNaN(timestampMs)) return timestampMs;
+  }
+  throw new Error("invalid server time");
+}
+
+async function syncHeaderServerTime() {
+  try {
+    const startedAt = Date.now();
+    const response = await fetch(SERVER_TIME_URL, { cache: "no-store" });
+    if (!response.ok) throw new Error("server time fetch failed");
+    const data = await response.json();
+    serverTimestampMs = parseServerTime(data);
+    serverTimeSyncedAt = startedAt;
+  } catch (error) {
+    console.error("Error syncing server time:", error);
+  }
+}
+
+function initHeaderDateTime(elementId) {
+  const targetId = elementId || "dateTime";
+  if (headerDateTimeInterval) clearInterval(headerDateTimeInterval);
+  if (headerDateTimeSyncInterval) clearInterval(headerDateTimeSyncInterval);
+  updateHeaderDateTime(targetId);
+  syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  headerDateTimeInterval = setInterval(function() { updateHeaderDateTime(targetId); }, 1000);
+  headerDateTimeSyncInterval = setInterval(function() {
+    syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  }, 3600000);
+}
+
+/* ================= API CONFIG ================= */
+const groupApiUrl = "http://10.199.12.11/iptv-cms/api/facility_groups.php";
+const facilitiesApiBase = "http://10.199.12.11/iptv-cms/api/get_facilities.php?group_id=";
+
+let groupsData = [];
+let facilitiesCache = {};
+let currentGroupIndex = 0;
+let currentFacilityIndex = 0;
+const SCROLL_STEP = 100; // Pixels to scroll per key press
+
+/* ================= FACILITIES LOGIC ================= */
+function showFacilityError(message) {
+  document.getElementById("facilityTitle").textContent = "Facilities";
+  document.getElementById("facilityText").innerHTML = `<p>${message}</p>`;
+  document.getElementById("facilityImage").removeAttribute("src");
+}
+
+async function fetchGroups() {
+  try {
+    const res = await fetch(groupApiUrl, { cache: "no-store" });
+    if (!res.ok) throw new Error("facility_groups request failed");
+    const json = await res.json();
+    groupsData = Array.isArray(json.data) ? json.data : (Array.isArray(json.groups) ? json.groups : []);
+    renderTabs();
+    if (groupsData.length > 0) {
+      await loadFacilities(0);
+    } else {
+      showFacilityError("No facility groups available.");
+    }
+  } catch (err) {
+    console.error("fetchGroups error:", err);
+    showFacilityError("Unable to load facility groups. Please try again later.");
+  }
+}
+
+function renderTabs() {
+  const container = document.getElementById("groupTabs");
+  container.innerHTML = "";
+  let start = Math.max(0, currentGroupIndex - 1);
+  if (start + 3 > groupsData.length) start = Math.max(0, groupsData.length - 3);
+  let end = Math.min(groupsData.length, start + 3);
+
+  for (let i = start; i < end; i++) {
+    const tab = document.createElement("div");
+    tab.className = `group-tab ${i === currentGroupIndex ? 'active' : ''}`;
+    tab.textContent = groupsData[i].name;
+    container.appendChild(tab);
+  }
+}
+
+async function loadFacilities(index) {
+  if (!groupsData[index]) return;
+
+  currentGroupIndex = index;
+  const groupId = groupsData[index].id;
+
+  try {
+    if (!facilitiesCache[groupId]) {
+      const res = await fetch(facilitiesApiBase + encodeURIComponent(groupId), { cache: "no-store" });
+      if (!res.ok) throw new Error("get_facilities request failed");
+      const json = await res.json();
+      facilitiesCache[groupId] = Array.isArray(json.data) ? json.data : (Array.isArray(json.facilities) ? json.facilities : []);
+    }
+
+    currentFacilityIndex = 0;
+    renderTabs();
+    renderFacilityContent();
+  } catch (err) {
+    console.error("loadFacilities error:", err);
+    showFacilityError("Unable to load facilities for this category.");
+  }
+}
+
+function renderFacilityContent() {
+  const group = groupsData[currentGroupIndex];
+  if (!group) return;
+
+  const items = facilitiesCache[group.id] || [];
+  const item = items[currentFacilityIndex];
+
+  if (!item) {
+    document.getElementById("facilityTitle").textContent = group.name || "Facilities";
+    document.getElementById("facilityText").innerHTML = "<p>No facilities available in this category.</p>";
+    document.getElementById("facilityImage").removeAttribute("src");
+    document.getElementById("scrollContainer").scrollTop = 0;
+    return;
+  }
+
+  if (item.image) {
+    document.getElementById("facilityImage").src = item.image;
+  } else {
+    document.getElementById("facilityImage").removeAttribute("src");
+  }
+
+  document.getElementById("facilityTitle").textContent = item.name || group.name || "Facilities";
+  document.getElementById("facilityText").innerHTML = item.description || "<p>No description available.</p>";
+  document.getElementById("scrollContainer").scrollTop = 0;
+}
+
+/* ================= REMOTE NAVIGATION ================= */
+function goBackHome() {
+  window.location.href = "home.html";
+}
+
+function isBackKey(e) {
+  const backKeys = ["Backspace", "Escape", "GoBack", "XF86Back", "Back", "Return"];
+  const backKeyCodes = [10009, 461, 8, 27];
+  return backKeys.includes(e.key) || backKeyCodes.includes(e.keyCode);
+}
+
+document.addEventListener("keydown", function(e) {
+  if (isBackKey(e)) {
+    e.preventDefault();
+    e.stopPropagation();
+    goBackHome();
+    return;
+  }
+
+  const scrollContainer = document.getElementById("scrollContainer");
+  const items = facilitiesCache[groupsData[currentGroupIndex]?.id] || [];
+  
+  // Calculate scroll positions
+  const isAtBottom = scrollContainer.scrollHeight - scrollContainer.scrollTop <= scrollContainer.clientHeight + 1;
+  const isAtTop = scrollContainer.scrollTop === 0;
+
+  switch(e.key) {
+    case "ArrowRight":
+      if (currentGroupIndex < groupsData.length - 1) {
+        currentGroupIndex++; 
+        renderTabs(); 
+        loadFacilities(currentGroupIndex);
+      }
+      break;
+
+    case "ArrowLeft":
+      if (currentGroupIndex > 0) {
+        currentGroupIndex--; 
+        renderTabs(); 
+        loadFacilities(currentGroupIndex);
+      }
+      break;
+
+    case "ArrowDown":
+      if (!isAtBottom) {
+        scrollContainer.scrollTop += SCROLL_STEP;
+      } else if (currentFacilityIndex < items.length - 1) {
+        currentFacilityIndex++;
+        renderFacilityContent();
+      }
+      break;
+
+    case "ArrowUp":
+      if (!isAtTop) {
+        scrollContainer.scrollTop -= SCROLL_STEP;
+      } else if (currentFacilityIndex > 0) {
+        currentFacilityIndex--;
+        renderFacilityContent();
+      }
+      break;
+  }
+}, true);
+
+if (typeof tizen !== "undefined" && tizen.tvinputdevice) {
+  try {
+    tizen.tvinputdevice.registerKey("Back");
+    tizen.tvinputdevice.registerKey("Return");
+    tizen.tvinputdevice.registerKey("MediaBack");
+  } catch (e) {
+    console.warn("Key registration warning:", e.message);
+  }
+}
+
+/* ================= START APP ================= */
+initHeaderDateTime("dateTime");
+fetchGroups();
+
+</script>
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<script src="js/cast.js"></script>
+</body>
+</html>

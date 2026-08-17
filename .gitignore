@@ -1,0 +1,10 @@
+# Tizen build output
+.buildResult/
+.sign/
+*.wgt
+
+# Local IDE / editor files
+.settings/
+*.code-workspace
+.DS_Store
+Thumbs.db

@@ -1,0 +1,106 @@
+/* =========================
+   Bottom Bar Container
+   ========================= */
+#tv-bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 80px;
+  background: #b6aea4; /* bar background */
+  border-top: 2px solid #999;
+
+  display: flex;
+  align-items: center;
+  justify-content: flex-start; /* left-aligned */
+  padding: 0 32px;
+  box-sizing: border-box;
+}
+
+/* =========================
+   Each Menu Item
+   ========================= */
+.tv-item {
+  display: flex;
+  align-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #000;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-right: 50px; /* spacing after text */
+}
+
+/* =========================
+   Icon Box (black background)
+   ========================= */
+.tv-item > .icon-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 6px; /* smaller padding for smaller icon */
+  background: #000;
+  border-radius: 6px;
+  margin-right: 6px; /* small gap between icon and text */
+  box-sizing: border-box;
+
+  width: auto; /* auto width */
+  height: auto; /* auto height */
+}
+
+/* Icon Image */
+.tv-item .icon-box img {
+  width: 16px;   /* small icon width */
+  height: 16px;  /* small icon height */
+  object-fit: contain;
+  display: block;
+}
+
+/* =========================
+   Responsive for Small TVs (43") 
+   ========================= */
+@media (max-width: 1366px) {
+  #tv-bottom-bar {
+    height: 64px;
+    padding: 0 16px;
+  }
+
+  .tv-item {
+    font-size: 18px;
+    margin-right: 24px;
+  }
+
+  .tv-item > .icon-box img {
+    width: 14px;
+    height: 14px;
+  }
+
+  .tv-item > .icon-box {
+    padding: 4px;
+  }
+}
+
+/* =========================
+   Responsive for Large TVs (4K / 55"+)
+   ========================= */
+@media (min-width: 1920px) {
+  #tv-bottom-bar {
+    height: 80px;
+    padding: 0 48px;
+  }
+
+  .tv-item {
+    font-size: 24px;
+    margin-right: 50px;
+  }
+
+  .tv-item > .icon-box img {
+    width: 20px;
+    height: 20px;
+  }
+
+  .tv-item > .icon-box {
+    padding: 8px;
+  }
+}

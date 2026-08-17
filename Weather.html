@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>3-Day Weather Forecast</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+           background: url('imgs/wellcarebg.png') no-repeat center center / cover;
+    }
+
+    .main-content {
+      text-align: center;
+      padding: 40px;
+    }
+
+    .city-name {
+      font-size: 48px;
+      font-weight: bold;
+      margin-bottom: 24px;
+      color: #333;
+    }
+
+    h1 {
+      font-size: 36px;
+      font-weight: bold;
+      margin-bottom: 32px;
+      color: #004b8d;
+    }
+
+    .forecast-container {
+      display: flex;
+      gap: 40px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .day-card {
+     background-color: #0095d9;
+  border-radius: 16px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  width: 420px;
+  padding: 32px;
+  margin: 10px; /* 👈 Adds spacing around each card */
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+    }
+
+    .day-card .date {
+      font-size: 32px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .day-card img.icon {
+      width: 140px;
+      height: 140px;
+      margin-bottom: 20px;
+    }
+
+    .day-card .temp {
+      font-size: 40px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .day-card .description {
+      font-size: 24px;
+      text-transform: capitalize;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .day-card .time {
+      font-size: 20px;
+      color: #f0f0f0;
+    }
+
+    .message {
+      margin-top: 32px;
+      font-size: 22px;
+      color: #444;
+    }
+    
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 10;
+      
+    }
+
+    .top-bar .right {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+    }
+
+    .logo {
+      height: 120px;
+      width: auto;
+    }
+
+
+   
+
+
+    .left {
+      font-weight: bold;
+      margin-top: 30px;
+       font-size:40px;
+       font-weight: 800;
+    }
+
+    .center {
+      font-weight: bold;
+      font-size:40px;
+       font-weight: 800;
+      margin-top:30px;
+    }
+    
+    
+  </style>
+  
+    <script src="js/back.js" defer></script>
+</head>
+<body>
+
+ <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="left" id="guestInfo">Welcome Guest | Room 1001</div>
+    <div class="center" id="dateTime">-- -- ---- | --:--</div>
+    <div class="right">
+      <img class="logo" src="imgs/DMUlogo1.png" alt="Logo" />
+    </div>
+  </div>
+
+
+  <div class="main-content">
+    <div id="cityName" class="city-name">Loading...</div>
+    <h1>3-Day Weather Forecast</h1>
+    <div id="forecast" class="forecast-container"></div>
+    <div id="message" class="message"></div>
+  </div>
+  
+  
+  <script>
+// MAC Address Detection Function
+        function getMacAddress(callback) {
+            try {
+                if (typeof tizen !== 'undefined' && tizen.systeminfo) {
+                    tizen.systeminfo.getPropertyValue("ETHERNET_NETWORK",
+                        function (ethernet) {
+                            if (ethernet.macAddress) {
+                                callback(ethernet.macAddress);
+                            } else {
+                                tizen.systeminfo.getPropertyValue("WIFI_NETWORK",
+                                    function (wifi) {
+                                        callback(wifi.macAddress || "00:00:00:00:00:00");
+                                    },
+                                    function () {
+                                        callback("00:00:00:00:00:00");
+                                    }
+                                );
+                            }
+                        },
+                        function () {
+                            tizen.systeminfo.getPropertyValue("WIFI_NETWORK",
+                                function (wifi) {
+                                    callback(wifi.macAddress || "00:00:00:00:00:00");
+                                },
+                                function () {
+                                    callback("00:00:00:00:00:00");
+                                }
+                            );
+                        }
+                    );
+                } else {
+                    console.warn("Tizen API not available, using default MAC");
+                    callback("12:12:12:12:12:12");
+                }
+            } catch (e) {
+                console.error("MAC Address detection error:", e.message);
+                callback("12:12:12:12:12:12");
+            }
+        }
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDateTime();
+            setInterval(updateDateTime, 60000);
+            
+            getMacAddress(function(macAddress) {
+                MAC_ADDRESS = macAddress;
+                console.log("Detected MAC Address:", MAC_ADDRESS);
+                loadGuestData();
+                loadCategories();
+            });
+        });
+
+  getMacAddress(function(macAddress) {
+    const apiUrl = `http://10.199.12.11/iptv-cms/api/welcome_api.php?mac_address=${macAddress}`;
+
+    fetch(apiUrl)
+      .then(res => res.json())
+      .then(data => {
+        if (data) {
+          if (data.room_number) {
+            document.getElementById("guestInfo").textContent = `Welcome To  ${data.client_name} `;
+          }
+
+          // Dynamic welcome content
+          const welcomeHTML = `
+            <p><strong>Dear Guest,</strong></p>
+            <p>${data.welcome_message || 'Welcome to Mediclinic City Hospital and thank you for choosing us as your healthcare provider.'}</p>
+            
+            <p class="signature">
+              Yours sincerely,<br><br>
+              <strong> 'David Eglington'<br>${data.signature_title || 'Hospital Director'}</strong>
+            </p>
+            <div class="press-enter">
+              Press <img src="imgs/enter.png" class="enter" alt="Enter Key" /> to proceed
+            </div>
+          `;
+          document.getElementById("welcomeContent").innerHTML = welcomeHTML;
+        }
+      })
+      .catch(err => {
+        console.error("API error:", err);
+        document.getElementById("welcomeContent").innerHTML = "<p><strong>Error loading welcome message.</strong></p>";
+      });
+  });
+
+  // Date and Time updater
+  function updateDateTime() {
+    const now = new Date();
+    const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    const timeOptions = { hour: '2-digit', minute: '2-digit' };
+    const dateStr = now.toLocaleDateString('en-US', dateOptions);
+    const timeStr = now.toLocaleTimeString('en-US', timeOptions);
+    document.getElementById("dateTime").textContent = `${dateStr} | ${timeStr}`;
+  }
+
+  updateDateTime();
+  setInterval(updateDateTime, 1000);
+
+  // Enter key redirect4
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      window.location.href = "home.html";
+    }
+  });
+</script>
+  
+
+  <script>
+    (function () {
+      const apiUrl = 'https://cmt-technologies.net/iptv/api/Getweather.php';
+      const forecastContainer = document.getElementById('forecast');
+      const messageDiv = document.getElementById('message');
+      const cityNameDiv = document.getElementById('cityName');
+
+      function formatDate(yyyyMMdd) {
+        const [year, month, day] = yyyyMMdd.split('-').map(s => parseInt(s, 10));
+        const date = new Date(year, month - 1, day);
+        const options = { weekday: 'short', month: 'short', day: 'numeric' };
+        return date.toLocaleDateString(undefined, options);
+      }
+
+      fetch(apiUrl)
+        .then(response => {
+          if (!response.ok) throw new Error('Network response was not OK');
+          return response.json();
+        })
+        .then(data => {
+          if (data.cod !== "200" && data.cod !== 200) {
+            throw new Error('API returned code ' + data.cod);
+          }
+
+          if (data.city && data.city.name) {
+            cityNameDiv.textContent = data.city.name;
+          } else {
+            cityNameDiv.textContent = 'Unknown City';
+          }
+
+          renderThreeDayForecast(data);
+        })
+        .catch(err => {
+          console.error(err);
+          cityNameDiv.textContent = 'City';
+          messageDiv.textContent = 'Error fetching weather data.';
+        });
+
+      function renderThreeDayForecast(data) {
+        const list = data.list || [];
+        if (!Array.isArray(list) || list.length === 0) {
+          messageDiv.textContent = 'No forecast data available.';
+          return;
+        }
+
+        const grouped = {};
+        list.forEach(entry => {
+          const datePart = entry.dt_txt.substring(0, 10);
+          if (!grouped[datePart]) grouped[datePart] = [];
+          grouped[datePart].push(entry);
+        });
+
+        const allDates = Object.keys(grouped).sort();
+        const nextThree = allDates.slice(0, 4);
+
+        nextThree.forEach(dateKey => {
+          const entries = grouped[dateKey];
+          let chosen = entries.find(e => e.dt_txt.endsWith('12:00:00')) || entries[0];
+
+          const { dt_txt, main, weather } = chosen;
+          const timePart = dt_txt.substring(11, 16);
+          const tempC = main.temp.toFixed(1);
+          const description = (weather[0].description || '').toLowerCase();
+          const iconCode = weather[0].icon;
+          const iconUrl = `http://openweathermap.org/img/wn/${iconCode}@2x.png`;
+
+          const card = document.createElement('div');
+          card.className = 'day-card';
+
+          card.innerHTML = `
+            <div class="date">${formatDate(dateKey)}</div>
+            <img src="${iconUrl}" alt="${description}" class="icon" />
+            <div class="temp">${tempC}°C</div>
+            <div class="description">${description}</div>
+           
+          `;
+
+          forecastContainer.appendChild(card);
+        });
+
+        if (nextThree.length < 3) {
+          messageDiv.textContent = 'Only ' + nextThree.length + ' day(s) of forecast available.';
+        }
+      }
+    })();
+  </script>
+  
+   <script src="js/main.js"></script>
+   <script src="$WEBAPIS/webapis/webapis.js"></script>
+   <script src="js/cast.js"></script>
+</body>
+</html>

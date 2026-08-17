@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mediclinic Welcome with Navigation</title>
+  <style>
+    
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: url('imgs/wellcarebg.png') no-repeat center center / cover;
+      height: 100vh;
+      overflow: hidden;
+      
+    }
+
+   .top-bar {
+      top: 0;
+      left: 0;
+      right: 0;
+      padding-left: 15px;
+       padding-right: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 10;
+      
+    }
+
+    .top-bar .right img {
+  height: 110px;
+  margin-top: 5px;
+}
+
+    
+    .left {
+      font-weight: bold;
+      margin-top: 25px;
+      font-size:30px;
+      font-weight: 800
+    }
+
+    .center {
+     font-weight: bold;
+      margin-top: 25px;
+      font-size:30px;
+      font-weight: 800
+    }
+
+    .hospital {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      width: 80vw;
+      height: 55vh;
+      transform: translate(-50%, -50%);
+      background-color: rgba(222, 218, 215, 0.5);
+   
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+      color: #000;
+      overflow: auto;
+      font-size: 22px;
+      font-weight: 800;
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+
+    .welcome-box p {
+      font-size: 26px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    .language-switch {
+      position: absolute;
+      bottom: 120px;
+      left: 20px;
+      background-color: #000;
+      color: #fff;
+      padding: 5px 10px;
+      font-size: 14px;
+      border-radius: 5px;
+      z-index: 10;
+    }
+
+    /* Navigation Menu */
+
+    .menu-container {
+      position: absolute;
+      bottom: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      font-family: 'Arial', sans-serif;
+      z-index: 10;
+    }
+
+    .nav-button {
+      background-color: rgba(255, 255, 255, 0.1);
+      border: 2px solid #0094d4;
+      border-radius: 9px;
+      color: #0094d4;
+      font-size: 36px;
+      cursor: pointer;
+      padding: 10px 20px;
+      margin: 10px;
+      transition: all 0.3s ease;
+    }
+
+    .nav-button:hover {
+      background-color: #0094d4;
+      color: black;
+    }
+
+    .menu-wrapper {
+      overflow: hidden;
+      width: 1200px;
+    }
+
+    .menu {
+      display: flex;
+      transition: transform 0.5s ease;
+    }
+
+.menu-item {
+  flex: 0 0 220px;
+  height: 200px;
+  margin: 10px;
+  background: #b6aea4;
+  color: white;
+  border-radius: 15px;
+  cursor: pointer;
+  font-size: 20px;
+  display: flex;
+  flex-direction: column; /* stack img and text */
+  align-items: center;
+  justify-content: center; /* vertical center */
+  font-weight: bold;
+  box-shadow: 0 8px 16px rgba(0,0,0,0.7);
+  transition: all 0.3s ease;
+  transform-origin: center center;
+  text-align: center;
+}
+
+.menu-item img.logo {
+  width: 80px;
+  height: 80px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.menu-item span {
+  display: block;
+  line-height: 1.2;
+}
+
+.menu-item:hover,
+.menu-item.active {
+  background: #0094d4;
+  color: #000;
+  transform: scale(1.05);
+  z-index: 10;
+}
+
+
+
+    
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="left" id="guestInfo">Welcome Guest | Room ----</div>
+    <div class="center" id="dateTime">-- -- ---- | --:--</div>
+    <div class="right">
+      <img class="logo" src="imgs/Mediclicnic.png" alt="Logo" />
+    </div>
+  </div>
+
+  <!-- Welcome Message -->
+  <div class="welcome-box" >
+    <img class="hospital" src="imgs/welcarehome.png" alt="Logo" />
+  </div>
+
+
+  <!-- Navigation Menu -->
+  <div class="menu-container">
+    <button class="nav-button" onclick="scrollMenu(-1)">❮</button>
+    <div class="menu-wrapper">
+      <div class="menu" id="menu">
+        <div class="menu-item active" onclick="navigateTo('index.html')">
+          <img class="logo" src="imgs/home1.png" alt="Home">
+          Home
+        </div>
+        <div class="menu-item" onclick="navigateTo('Channels.html')">
+          <img class="logo" src="imgs/TV3.png" alt="Live TV">
+          TV
+        </div>
+                
+       
+          <div class="menu-item" onclick="navigateTo('pdf.html')">
+          <img class="logo" src="imgs/IRD.png" alt="IRD">
+       IRD
+        </div>
+          <div class="menu-item" onclick="navigateTo('map.html')">
+          <img class="logo" src="imgs/map.png" alt="Map">
+       Map
+        </div>
+        
+        <div class="menu-item" onclick="navigateTo('world.html')">
+          <img class="logo" src="imgs/world.png" alt="wordlclock">
+       World Clock
+        </div>
+
+        <div class="menu-item" onclick="navigateTo('cast.html')">
+          <img class="logo" src="imgs/cast.png" alt="Cast">
+       Cast
+        </div>
+        
+       
+      </div>
+    </div>
+    <button class="nav-button" onclick="scrollMenu(1)">❯</button>
+  </div>
+
+  <!-- Scripts -->
+  <script>
+ /* ================= SERVER DATE & TIME ================= */
+const SERVER_TIME_URL = "http://10.199.12.11/iptv-cms/api/get_server_time.php";
+let serverTimestampMs = 0;
+let serverTimeSyncedAt = 0;
+let headerDateTimeInterval = null;
+let headerDateTimeSyncInterval = null;
+
+function parseDubaiPartsFromMs(ms) {
+  const dubaiDate = new Date(ms + (4 * 60 * 60 * 1000));
+  return {
+    day: dubaiDate.getUTCDay(),
+    date: dubaiDate.getUTCDate(),
+    month: dubaiDate.getUTCMonth(),
+    year: dubaiDate.getUTCFullYear(),
+    hours: dubaiDate.getUTCHours(),
+    minutes: dubaiDate.getUTCMinutes()
+  };
+}
+
+function formatHeaderDateTime(ms) {
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  const parts = parseDubaiPartsFromMs(ms);
+  const minutes = String(parts.minutes).padStart(2, "0");
+  const ampm = parts.hours >= 12 ? "PM" : "AM";
+  const hour12 = parts.hours % 12 || 12;
+  return `${days[parts.day]}, ${String(parts.date).padStart(2, "0")} ${months[parts.month]} ${parts.year} | ${String(hour12).padStart(2, "0")}:${minutes} ${ampm}`;
+}
+
+function getServerNowMs() {
+  if (serverTimestampMs && serverTimeSyncedAt) {
+    return serverTimestampMs + (Date.now() - serverTimeSyncedAt);
+  }
+  return Date.now();
+}
+
+function updateHeaderDateTime(elementId) {
+  const el = document.getElementById(elementId || "dateTime");
+  if (!el) return;
+  el.textContent = formatHeaderDateTime(getServerNowMs());
+}
+
+function parseServerTime(data) {
+  if (data.iso) {
+    const isoMs = new Date(data.iso).getTime();
+    if (!Number.isNaN(isoMs)) return isoMs;
+  }
+  if (data.timestamp_ms) {
+    const timestampMs = Number(data.timestamp_ms);
+    if (!Number.isNaN(timestampMs)) return timestampMs;
+  }
+  throw new Error("invalid server time");
+}
+
+async function syncHeaderServerTime() {
+  try {
+    const startedAt = Date.now();
+    const response = await fetch(SERVER_TIME_URL, { cache: "no-store" });
+    if (!response.ok) throw new Error("server time fetch failed");
+    const data = await response.json();
+    serverTimestampMs = parseServerTime(data);
+    serverTimeSyncedAt = startedAt;
+  } catch (error) {
+    console.error("Error syncing server time:", error);
+  }
+}
+
+function initHeaderDateTime(elementId) {
+  const targetId = elementId || "dateTime";
+  if (headerDateTimeInterval) clearInterval(headerDateTimeInterval);
+  if (headerDateTimeSyncInterval) clearInterval(headerDateTimeSyncInterval);
+  updateHeaderDateTime(targetId);
+  syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  headerDateTimeInterval = setInterval(function() { updateHeaderDateTime(targetId); }, 1000);
+  headerDateTimeSyncInterval = setInterval(function() {
+    syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  }, 3600000);
+}
+
+initHeaderDateTime("dateTime");
+
+ // MAC Address Detection Function
+        function getMacAddress(callback) {
+            try {
+                if (typeof tizen !== 'undefined' && tizen.systeminfo) {
+                    tizen.systeminfo.getPropertyValue("ETHERNET_NETWORK",
+                        function (ethernet) {
+                            if (ethernet.macAddress) {
+                                callback(ethernet.macAddress);
+                            } else {
+                                tizen.systeminfo.getPropertyValue("WIFI_NETWORK",
+                                    function (wifi) {
+                                        callback(wifi.macAddress || "00:00:00:00:00:00");
+                                    },
+                                    function () {
+                                        callback("00:00:00:00:00:00");
+                                    }
+                                );
+                            }
+                        },
+                        function () {
+                            tizen.systeminfo.getPropertyValue("WIFI_NETWORK",
+                                function (wifi) {
+                                    callback(wifi.macAddress || "00:00:00:00:00:00");
+                                },
+                                function () {
+                                    callback("00:00:00:00:00:00");
+                                }
+                            );
+                        }
+                    );
+                } else {
+                    console.warn("Tizen API not available, using default MAC");
+                    callback("12:12:12:12:12:12");
+                }
+            } catch (e) {
+                console.error("MAC Address detection error:", e.message);
+                callback("12:12:12:12:12:12");
+            }
+        }
+
+  getMacAddress(function(macAddress) {
+    const apiUrl = `http://10.199.12.11/iptv-cms/api/welcome_api.php?mac_address=${macAddress}`;
+
+    fetch(apiUrl)
+      .then(res => res.json())
+      .then(data => {
+        if (data) {
+          if (data.room_number) {
+            document.getElementById("guestInfo").textContent = `Welcome ${data.client_name} `;
+          }
+
+          // Dynamic welcome content
+          const welcomeHTML = `
+            <p><strong>Dear Guest,</strong></p>
+            <p>${data.welcome_message || 'Welcome to Mediclinic City Hospital and thank you for choosing us as your healthcare provider.'}</p>
+            
+           
+            <div class="press-enter">
+              Press <img src="imgs/enter.png" class="enter" alt="Enter Key" /> to proceed
+            </div>
+          `;
+          document.getElementById("welcomeContent").innerHTML = welcomeHTML;
+        }
+      })
+      .catch(err => {
+        console.error("API error:", err);
+        document.getElementById("welcomeContent").innerHTML = "<p><strong>Error loading welcome message.</strong></p>";
+      });
+  });
+
+  // Menu Scroll
+  let scrollIndex = 0;
+  function scrollMenu(direction) {
+    const menu = document.getElementById('menu');
+    const items = menu.children.length;
+    const maxIndex = items - 5;
+
+    scrollIndex += direction;
+    if (scrollIndex < 0) scrollIndex = 0;
+    if (scrollIndex > maxIndex) scrollIndex = maxIndex;
+
+    const offset = scrollIndex * 240;
+    menu.style.transform = `translateX(-${offset}px)`;
+  }
+
+  // Navigation
+  function navigateTo(page) {
+    window.location.href = page;
+  }
+
+  function openYouTube() {
+    try {
+      tizen.application.launch("111299001912", function () {
+        console.log("YouTube app launched");
+      }, function (error) {
+        console.error("Failed to launch YouTube:", error.message);
+      });
+    } catch (e) {
+      console.error("Tizen API not available:", e);
+    }
+  }
+
+  // Keyboard Navigation
+  document.addEventListener("keydown", function (event) {
+    const menuItems = document.querySelectorAll(".menu-item");
+    let activeIndex = Array.from(menuItems).findIndex(item => item.classList.contains("active"));
+    if (event.key === "ArrowRight" && activeIndex < menuItems.length - 1) {
+      menuItems[activeIndex].classList.remove("active");
+      menuItems[activeIndex + 1].classList.add("active");
+      if (activeIndex + 1 > scrollIndex + 3) scrollMenu(1);
+    } else if (event.key === "ArrowLeft" && activeIndex > 0) {
+      menuItems[activeIndex].classList.remove("active");
+      menuItems[activeIndex - 1].classList.add("active");
+      if (activeIndex - 1 < scrollIndex) scrollMenu(-1);
+    } else if (event.key === "Enter") {
+      menuItems[activeIndex].click();
+    }
+  });
+</script>
+
+  <script src="$WEBAPIS/webapis/webapis.js"></script>
+  <script src="js/cast.js"></script>
+
+</body>
+</html>

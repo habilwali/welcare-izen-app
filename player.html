@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fast Channel Player</title>
+
+    <script src="$WEBAPIS/webapis/webapis.js"></script>
+    <script type="text/javascript" src="$WEBAPIS/avplayextension/avplayextension.js"></script>
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background-color: black; color: white; font-family: Arial, sans-serif; height: 100vh; overflow: hidden; }
+  .player-container { width: 100%; height: 100%; position: relative; display: flex; justify-content: center; align-items: center; }
+  video { width: 100%; height: 100%; object-fit: contain; }
+  .channel-info-overlay {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background-color: rgba(0, 0, 0, 0.95); color: white; padding: 30px 50px;
+    border-radius: 15px; text-align: center; opacity: 0; pointer-events: none;
+    transition: opacity 0.1s ease; z-index: 1000; min-width: 400px;
+  }
+  .channel-info-overlay.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="player-container">
+  <video id="videoPlayer" autoplay playsinline preload="auto"></video>
+  <div class="channel-info-overlay" id="channel-info-overlay">
+    <img id="channel-logo" src="/placeholder.svg" alt="Channel Logo">
+    <h2 id="channel-name"></h2>
+    <p id="channel-number"></p>
+  </div>
+</div>
+
+<script>
+const API_BASE = 'http://10.199.12.11/iptv-cms/api';
+let allChannels = [];
+let currentChannelIndex = 0;
+let channelInfoTimeout = null;
+let isChangingChannel = false;
+
+const videoPlayer = document.getElementById('videoPlayer');
+
+document.addEventListener("DOMContentLoaded", () => {
+  const channelsData = sessionStorage.getItem('allChannels');
+  const channelIndex = sessionStorage.getItem('currentChannelIndex');
+  
+  if (!channelsData || channelIndex === null) returnToChannelList();
+  
+  allChannels = JSON.parse(channelsData);
+  currentChannelIndex = parseInt(channelIndex);
+
+  if (!allChannels.length || currentChannelIndex >= allChannels.length) returnToChannelList();
+  
+  loadChannel(currentChannelIndex, true);
+});
+
+function loadChannel(index, showInfo = true) {
+  if (index < 0 || index >= allChannels.length || isChangingChannel) return;
+  
+  isChangingChannel = true;
+  currentChannelIndex = index;
+  const channel = allChannels[index];
+
+  // Directly change source without pause/load for fastest switch
+  videoPlayer.src = channel.stream_url;
+  videoPlayer.play().catch(() => { /* ignore errors */ });
+
+  if (showInfo) showChannelInfo(channel, index);
+  isChangingChannel = false;
+}
+
+function showChannelInfo(channel, index) {
+  const overlay = document.getElementById('channel-info-overlay');
+  const logo = document.getElementById('channel-logo');
+  const name = document.getElementById('channel-name');
+  const number = document.getElementById('channel-number');
+
+  logo.src = `${API_BASE.replace('/api', '/uploads')}/${channel.logo}`;
+  logo.onerror = () => logo.src = '/placeholder.svg';
+  name.textContent = channel.name;
+  number.textContent = `Channel ${index + 1} of ${allChannels.length}`;
+
+  overlay.classList.add('show');
+  if (channelInfoTimeout) clearTimeout(channelInfoTimeout);
+  channelInfoTimeout = setTimeout(() => overlay.classList.remove('show'), 1000);
+}
+
+function previousChannel() { loadChannel(currentChannelIndex > 0 ? currentChannelIndex - 1 : allChannels.length - 1); }
+function nextChannel() { loadChannel(currentChannelIndex < allChannels.length - 1 ? currentChannelIndex + 1 : 0); }
+function returnToChannelList() { window.location.href = 'dining.html'; }
+
+document.addEventListener('keydown', (e) => {
+  switch(e.keyCode) {
+    case 10009: case 461: case 27: case 8: returnToChannelList(); break; // Back
+    case 427: case 38: case 39: nextChannel(); break; // Up/Right
+    case 428: case 37: case 40: previousChannel(); break; // Down/Left
+  }
+});
+</script>
+</body>
+</html>

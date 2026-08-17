@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Patient PDF Viewer | Mediclinic</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:Arial, Helvetica, sans-serif;
+  background:url('imgs/wellcarebg.png') no-repeat center/cover;
+  height:100vh;
+  overflow:hidden;
+  color:#000;
+}
+
+/* ===== TOP BAR (fixed) ===== */
+.top-bar{
+  top:0;
+  left:0;
+  right:0;
+  padding-left:15px;
+  padding-right:15px;
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  z-index:10;
+}
+.top-bar .left,.top-bar .center{
+  font-weight:800;
+  font-size:30px;
+  margin-top:25px;
+}
+.top-bar .right img{
+  height:120px;
+}
+
+/* ===== PDF CONTAINER (fixed, scrollable) ===== */
+.pdf-container{
+  position:absolute;
+  top:140px;
+  left:50%;
+  transform:translateX(-50%);
+  width:78%;
+  height:65%;
+  background: rgba(182, 174, 164, 0.45);
+  border-radius:8px;
+  padding:20px;
+  box-shadow:0 0 18px rgba(0,0,0,0.2);
+  overflow-y:auto;
+  scroll-behavior:smooth;
+}
+
+/* PDF IMAGE */
+.pdf-page{
+  width:100%;
+  border-radius:10px;
+  background:#f7f7f7;
+  margin-bottom:15px;
+  object-fit:contain;
+  transition: transform 0.25s ease;
+}
+
+/* INFO BOX */
+#info{
+  position:fixed;
+  bottom:92px;
+  left:50%;
+  transform:translateX(-50%);
+  background:rgba(0,115,230,0.9);
+  color:#fff;
+  padding:8px 24px;
+  border-radius:40px;
+  font-size:18px;
+  font-weight:600;
+  z-index:90;
+}
+
+
+
+
+
+</style>
+
+<link rel="stylesheet" href="css/menu.css">
+
+
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div class="left" id="guestInfo">Welcome Guest | Room --</div>
+  <div class="center" id="dateTime">-- -- ---- | --:--</div>
+  <div class="right">
+    <img src="imgs/Mediclicnic.png" alt="Mediclinic Logo">
+  </div>
+</div>
+
+<!-- PDF CONTAINER -->
+<div class="pdf-container" id="pdfContainer"></div>
+
+<!-- INFO BOX -->
+<div id="info">Loading PDF…</div>
+
+<div id="tv-bottom-bar">
+  <div class="tv-item">
+    <span class="icon-box"><img src="imgs/menu.png" alt="Back" /></span> Back
+  </div>
+ <div class="tv-item">
+    <span class="icon-box"> <span class="ok" style="color: white;">OK+</span>
+<img src="imgs/up1.png" alt="Scroll Content" /></span> Zoom In / Zoom Out
+  </div>
+  
+  <div class="tv-item">
+    <span class="icon-box"><img src="imgs/up1.png" alt="Scroll Content" /></span> Scroll Content
+  </div>
+</div>
+
+
+
+<script>
+/* ================= SERVER DATE & TIME ================= */
+const SERVER_TIME_URL = "http://10.199.12.11/iptv-cms/api/get_server_time.php";
+let serverTimestampMs = 0;
+let serverTimeSyncedAt = 0;
+let headerDateTimeInterval = null;
+let headerDateTimeSyncInterval = null;
+
+function parseDubaiPartsFromMs(ms) {
+  const dubaiDate = new Date(ms + (4 * 60 * 60 * 1000));
+  return {
+    day: dubaiDate.getUTCDay(),
+    date: dubaiDate.getUTCDate(),
+    month: dubaiDate.getUTCMonth(),
+    year: dubaiDate.getUTCFullYear(),
+    hours: dubaiDate.getUTCHours(),
+    minutes: dubaiDate.getUTCMinutes()
+  };
+}
+
+function formatHeaderDateTime(ms) {
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  const parts = parseDubaiPartsFromMs(ms);
+  const minutes = String(parts.minutes).padStart(2, "0");
+  const ampm = parts.hours >= 12 ? "PM" : "AM";
+  const hour12 = parts.hours % 12 || 12;
+  return `${days[parts.day]}, ${String(parts.date).padStart(2, "0")} ${months[parts.month]} ${parts.year} | ${String(hour12).padStart(2, "0")}:${minutes} ${ampm}`;
+}
+
+function getServerNowMs() {
+  if (serverTimestampMs && serverTimeSyncedAt) {
+    return serverTimestampMs + (Date.now() - serverTimeSyncedAt);
+  }
+  return Date.now();
+}
+
+function updateHeaderDateTime(elementId) {
+  const el = document.getElementById(elementId || "dateTime");
+  if (!el) return;
+  el.textContent = formatHeaderDateTime(getServerNowMs());
+}
+
+function parseServerTime(data) {
+  if (data.iso) {
+    const isoMs = new Date(data.iso).getTime();
+    if (!Number.isNaN(isoMs)) return isoMs;
+  }
+  if (data.timestamp_ms) {
+    const timestampMs = Number(data.timestamp_ms);
+    if (!Number.isNaN(timestampMs)) return timestampMs;
+  }
+  throw new Error("invalid server time");
+}
+
+async function syncHeaderServerTime() {
+  try {
+    const startedAt = Date.now();
+    const response = await fetch(SERVER_TIME_URL, { cache: "no-store" });
+    if (!response.ok) throw new Error("server time fetch failed");
+    const data = await response.json();
+    serverTimestampMs = parseServerTime(data);
+    serverTimeSyncedAt = startedAt;
+  } catch (error) {
+    console.error("Error syncing server time:", error);
+  }
+}
+
+function initHeaderDateTime(elementId) {
+  const targetId = elementId || "dateTime";
+  if (headerDateTimeInterval) clearInterval(headerDateTimeInterval);
+  if (headerDateTimeSyncInterval) clearInterval(headerDateTimeSyncInterval);
+  updateHeaderDateTime(targetId);
+  syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  headerDateTimeInterval = setInterval(function() { updateHeaderDateTime(targetId); }, 1000);
+  headerDateTimeSyncInterval = setInterval(function() {
+    syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  }, 3600000);
+}
+
+initHeaderDateTime("dateTime");
+
+/* ===== DYNAMIC MAC ADDRESS & TOP BAR ===== */
+function getMacAddress(cb){
+  try{
+    if(typeof tizen !== 'undefined' && tizen.systeminfo){
+      tizen.systeminfo.getPropertyValue("ETHERNET_NETWORK",
+        net=>cb(net.macAddress || "00:00:00:00:00:00"),
+        ()=> cb("00:00:00:00:00:00")
+      );
+    } else cb("12:12:12:12:12:12");
+  } catch{ cb("12:12:12:12:12:12"); }
+}
+
+getMacAddress(function(mac){
+  fetch(`http://10.199.12.11/iptv-cms/api/welcome_api.php?mac_address=${mac}`)
+    .then(res=>res.json())
+    .then(data=>{
+      if(data.client_name && data.room_number){
+        document.getElementById("guestInfo").textContent = `Welcome ${data.client_name} `;
+      }
+    }).catch(()=>{});
+});
+
+/* ===== LOAD PDF ===== */
+const pdfContainer = document.getElementById("pdfContainer");
+const info = document.getElementById("info");
+const totalPagesSpan = document.getElementById("totalPages");
+
+let pages=[];
+let zoomLevel=1;
+const ZOOM_STEP=0.1;
+const ZOOM_MIN=1;
+const ZOOM_MAX=2.2;
+let zoomMode=false;
+
+function renderPages(){
+  pdfContainer.innerHTML='';
+  pages.forEach(p=>{
+    const img=document.createElement("img");
+    img.src=p;
+    img.className="pdf-page";
+    img.style.transform=`scale(${zoomLevel})`; // apply zoom only on images
+    pdfContainer.appendChild(img);
+  });
+  totalPagesSpan.textContent=pages.length;
+  info.textContent=`Zoom: ${Math.round(zoomLevel*100)}%`;
+}
+
+function loadPDF(){
+  fetch("http://10.199.12.11/iptv-cms/api/convert_pdf.php")
+    .then(r=>r.json())
+    .then(d=>{
+      pages=d.pages||[];
+      renderPages();
+    })
+    .catch(()=>info.textContent="Failed to load PDF");
+}
+loadPDF();
+setInterval(loadPDF,60000);
+
+/* ===== REMOTE CONTROL (zoom only affects images) ===== */
+document.addEventListener("keydown", function(e){
+  if(e.keyCode===13){ // OK toggles zoom mode
+    zoomMode=!zoomMode;
+    if(!zoomMode){
+      zoomLevel=1;
+      document.querySelectorAll(".pdf-page").forEach(img=>img.style.transform=`scale(${zoomLevel})`);
+      info.textContent=`Zoom: ${Math.round(zoomLevel*100)}%`;
+    }
+  }
+
+  if(e.keyCode===38){ // UP
+    if(zoomMode){
+      zoomLevel=Math.min(ZOOM_MAX,zoomLevel+ZOOM_STEP);
+      document.querySelectorAll(".pdf-page").forEach(img=>img.style.transform=`scale(${zoomLevel})`);
+      info.textContent=`Zoom: ${Math.round(zoomLevel*100)}%`;
+    } else {
+      pdfContainer.scrollBy({top:-250,behavior:'smooth'});
+    }
+  }
+
+  if(e.keyCode===40){ // DOWN
+    if(zoomMode){
+      zoomLevel=Math.max(ZOOM_MIN,zoomLevel-ZOOM_STEP);
+      document.querySelectorAll(".pdf-page").forEach(img=>img.style.transform=`scale(${zoomLevel})`);
+      info.textContent=`Zoom: ${Math.round(zoomLevel*100)}%`;
+    } else {
+      pdfContainer.scrollBy({top:250,behavior:'smooth'});
+    }
+  }
+
+  // BACK
+  if([10009,461,8,27].includes(e.keyCode)){
+    window.location.href="home.html";
+  }
+});
+</script>
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<script src="js/cast.js"></script>
+</body>
+</html>

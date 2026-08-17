@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mediclinic Welcome</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: url('imgs/wellcarebg.png') no-repeat center center / cover;
+      height: 100vh;
+      overflow: hidden;
+      color: #000;
+    }
+
+    /* ================= TOP BAR ================= */
+    .top-bar {
+      top: 0;
+      left: 0;
+      right: 0;
+      padding-left: 15px;
+       padding-right: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 10;
+      
+    }
+
+    .top-bar .right {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+       color: black;
+      
+    }
+
+   .top-bar .right img {
+  height: 110px;
+  margin-top: 5px;
+}
+
+    .left {
+      font-weight: bold;
+      margin-top: 25px;
+      font-size:30px;
+      font-weight: 800
+    }
+
+    .center {
+     font-weight: bold;
+      margin-top: 25px;
+      font-size:30px;
+      font-weight: 800
+    }
+
+   
+
+    /* ================= WELCOME BOX ================= */
+   .welcome-box {
+    position: absolute;
+    top: 55%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 78%;
+    min-height: 55%;
+
+    background: rgba(182, 174, 164, 0.45); /* TRANSPARENT */
+   
+
+    border-radius: 8px;
+    padding: 50px 60px;
+    box-shadow: 0 0 18px rgba(0,0,0,0.2);
+}
+
+
+    .welcome-box p {
+      font-size: 26px;
+      line-height: 1.75;
+      font-weight: 700;
+    }
+
+    .dear {
+      margin-bottom: 25px;
+      font-weight: 700;
+    }
+
+    /* API MESSAGE */
+    .welcome-message {
+      white-space: pre-line; /* IMPORTANT FOR LINE BREAKS */
+      margin-bottom: 40px;
+    }
+
+    .signature {
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .signature strong {
+      font-weight: 700;
+    }
+
+    .press-enter {
+      text-align: center;
+      margin-top: 35px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .press-enter img {
+      width: 32px;
+      vertical-align: middle;
+      margin: 0 6px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ================= TOP BAR ================= -->
+  <div class="top-bar">
+    <div class="left" id="guestInfo">Welcome Guest | Room --</div>
+    <div class="center" id="dateTime">-- -- ---- | --:--</div>
+    <div class="right">
+      <img src="imgs/Mediclicnic.png" alt="Mediclinic Logo">
+    </div>
+  </div>
+
+  <!-- ================= WELCOME BOX ================= -->
+  <div class="welcome-box">
+    <p class="dear">Dear Guest,</p>
+
+    <!-- API TEXT ONLY -->
+    <p class="welcome-message" id="welcomeMessage">
+      Welcome to Mediclinic Welcare Hospital and thank you for choosing us as your healthcare provider.
+
+      We look forward to taking care of you.
+
+      If you have any questions or concerns, please ask any member of our team.
+    </p>
+
+   
+
+    <div class="press-enter">
+      Press <img src="imgs/enter.png" alt="Enter"> to proceed
+    </div>
+  </div>
+
+<script>
+/* ================= SERVER DATE & TIME ================= */
+const SERVER_TIME_URL = "http://10.199.12.11/iptv-cms/api/get_server_time.php";
+let serverTimestampMs = 0;
+let serverTimeSyncedAt = 0;
+let headerDateTimeInterval = null;
+let headerDateTimeSyncInterval = null;
+
+function parseDubaiPartsFromMs(ms) {
+  const dubaiDate = new Date(ms + (4 * 60 * 60 * 1000));
+  return {
+    day: dubaiDate.getUTCDay(),
+    date: dubaiDate.getUTCDate(),
+    month: dubaiDate.getUTCMonth(),
+    year: dubaiDate.getUTCFullYear(),
+    hours: dubaiDate.getUTCHours(),
+    minutes: dubaiDate.getUTCMinutes()
+  };
+}
+
+function formatHeaderDateTime(ms) {
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  const parts = parseDubaiPartsFromMs(ms);
+  const minutes = String(parts.minutes).padStart(2, "0");
+  const ampm = parts.hours >= 12 ? "PM" : "AM";
+  const hour12 = parts.hours % 12 || 12;
+  return `${days[parts.day]}, ${String(parts.date).padStart(2, "0")} ${months[parts.month]} ${parts.year} | ${String(hour12).padStart(2, "0")}:${minutes} ${ampm}`;
+}
+
+function getServerNowMs() {
+  if (serverTimestampMs && serverTimeSyncedAt) {
+    return serverTimestampMs + (Date.now() - serverTimeSyncedAt);
+  }
+  return Date.now();
+}
+
+function updateHeaderDateTime(elementId) {
+  const el = document.getElementById(elementId || "dateTime");
+  if (!el) return;
+  el.textContent = formatHeaderDateTime(getServerNowMs());
+}
+
+function parseServerTime(data) {
+  if (data.iso) {
+    const isoMs = new Date(data.iso).getTime();
+    if (!Number.isNaN(isoMs)) return isoMs;
+  }
+  if (data.timestamp_ms) {
+    const timestampMs = Number(data.timestamp_ms);
+    if (!Number.isNaN(timestampMs)) return timestampMs;
+  }
+  throw new Error("invalid server time");
+}
+
+async function syncHeaderServerTime() {
+  try {
+    const startedAt = Date.now();
+    const response = await fetch(SERVER_TIME_URL, { cache: "no-store" });
+    if (!response.ok) throw new Error("server time fetch failed");
+    const data = await response.json();
+    serverTimestampMs = parseServerTime(data);
+    serverTimeSyncedAt = startedAt;
+  } catch (error) {
+    console.error("Error syncing server time:", error);
+  }
+}
+
+function initHeaderDateTime(elementId) {
+  const targetId = elementId || "dateTime";
+  if (headerDateTimeInterval) clearInterval(headerDateTimeInterval);
+  if (headerDateTimeSyncInterval) clearInterval(headerDateTimeSyncInterval);
+  updateHeaderDateTime(targetId);
+  syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  headerDateTimeInterval = setInterval(function() { updateHeaderDateTime(targetId); }, 1000);
+  headerDateTimeSyncInterval = setInterval(function() {
+    syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  }, 3600000);
+}
+
+initHeaderDateTime("dateTime");
+
+/* ================= MAC ADDRESS ================= */
+function getMacAddress(cb) {
+  try {
+    if (typeof tizen !== 'undefined' && tizen.systeminfo) {
+      tizen.systeminfo.getPropertyValue(
+        "ETHERNET_NETWORK",
+        net => cb(net.macAddress || "00:00:00:00:00:00"),
+        () => cb("00:00:00:00:00:00")
+      );
+    } else {
+      cb("12:12:12:12:12:12");
+    }
+  } catch {
+    cb("12:12:12:12:12:12");
+  }
+}
+
+/* ================= API LOAD ================= */
+getMacAddress(function(mac) {
+  fetch(`http://10.199.12.11/iptv-cms/api/welcome_api.php?mac_address=${mac}`)
+    .then(res => res.json())
+    .then(data => {
+
+      if (data.client_name && data.room_number) {
+        document.getElementById("guestInfo").textContent =
+          `Welcome ${data.client_name} `;
+      }
+
+      if (data.welcome_message) {
+        document.getElementById("welcomeMessage").textContent =
+          data.welcome_message;
+      }
+    })
+    .catch(() => {
+      document.getElementById("welcomeMessage").textContent =
+        "Welcome to Mediclinic Airport Road Hospital.";
+    });
+});
+
+/* ================= ENTER KEY ================= */
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Enter") {
+    window.location.href = "home.html";
+  }
+});
+</script>
+
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<script src="js/cast.js"></script>
+
+</body>
+</html>

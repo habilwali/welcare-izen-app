@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mediclinic World Clock</title>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: url('imgs/wellcarebg.png') no-repeat center center / cover;
+      height: 100vh;
+      overflow: hidden;
+      color: #000;
+    }
+
+    /* ================= TOP BAR ================= */
+    .top-bar {
+      padding: 10px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .left, .center {
+      font-weight: 800;
+      margin-top: 25px;
+      font-size: 30px;
+    }
+
+   .top-bar .right img {
+  height: 110px;
+  margin-top: 5px;
+}
+
+    /* ================= CONTINENT TABS ================= */
+    .tabs-wrapper {
+      background: rgba(182, 174, 164, 0.9);
+      height: 75px;
+      display: flex;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .nav-arrow {
+      width: 60px; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px; font-weight: bold; color: #000;
+      background: rgba(0,0,0,0.1); z-index: 15;
+    }
+
+    .tabs-container {
+      display: flex; flex: 1; height: 100%;
+      transition: transform 0.5s ease;
+    }
+
+    .tab {
+      min-width: 33.33%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: bold; color: #444;
+      border-right: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .tab.active { background: #008ccf; color: #fff; }
+
+    /* ================= CONTENT (5 CITIES PER COL) ================= */
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      padding: 40px 50px;
+      height: calc(100vh - 350px);
+    }
+
+    .table-container {
+      background: #b6aea4;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 22px; color: #333; padding-bottom: 15px; border-bottom: 3px solid #888; }
+    td { padding: 22px 10px; font-size: 28px; font-weight: 700; border-bottom: 1px solid rgba(0,0,0,0.05); }
+    .time-val { color: #005596; }
+    .temp-val { text-align: right; }
+
+
+  </style>
+  
+  <link rel="stylesheet" href="css/menu.css">
+  
+</head>
+
+<body>
+
+  <div class="top-bar">
+    <div class="left" id="guestInfo">Welcome Guest | Room --</div>
+    <div class="center" id="dateTime">-- -- ---- | --:--</div>
+    <div class="right"><img src="imgs/Mediclicnic.png"></div>
+  </div>
+
+  <div class="tabs-wrapper">
+    <div class="nav-arrow">&lt;</div>
+    <div class="tabs-container" id="tabs"></div>
+    <div class="nav-arrow">&gt;</div>
+  </div>
+
+  <div class="main-content">
+    <div class="table-container">
+      <table>
+        <thead><tr><th>CITY</th><th>TIME</th><th style="text-align:right">TEMP</th></tr></thead>
+        <tbody id="col1"></tbody>
+      </table>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead><tr><th>CITY</th><th>TIME</th><th style="text-align:right">TEMP</th></tr></thead>
+        <tbody id="col2"></tbody>
+      </table>
+    </div>
+  </div>
+
+
+  
+  <div id="tv-bottom-bar">
+  <div class="tv-item">
+    <span class="icon-box"><img src="imgs/menu.png" alt="Back" /></span> Back
+  </div>
+ 
+  <div class="tv-item">
+    <span class="icon-box"><img src="imgs/right.png" alt="Select Category" /></span> Select Category
+  </div>
+ 
+</div>
+
+<script>
+/* ================= SERVER DATE & TIME ================= */
+const SERVER_TIME_URL = "http://10.199.12.11/iptv-cms/api/get_server_time.php";
+let serverTimestampMs = 0;
+let serverTimeSyncedAt = 0;
+let headerDateTimeInterval = null;
+let headerDateTimeSyncInterval = null;
+
+function parseDubaiPartsFromMs(ms) {
+  const dubaiDate = new Date(ms + (4 * 60 * 60 * 1000));
+  return {
+    day: dubaiDate.getUTCDay(),
+    date: dubaiDate.getUTCDate(),
+    month: dubaiDate.getUTCMonth(),
+    year: dubaiDate.getUTCFullYear(),
+    hours: dubaiDate.getUTCHours(),
+    minutes: dubaiDate.getUTCMinutes()
+  };
+}
+
+function formatHeaderDateTime(ms) {
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  const parts = parseDubaiPartsFromMs(ms);
+  const minutes = String(parts.minutes).padStart(2, "0");
+  const ampm = parts.hours >= 12 ? "PM" : "AM";
+  const hour12 = parts.hours % 12 || 12;
+  return `${days[parts.day]}, ${String(parts.date).padStart(2, "0")} ${months[parts.month]} ${parts.year} | ${String(hour12).padStart(2, "0")}:${minutes} ${ampm}`;
+}
+
+function getServerNowMs() {
+  if (serverTimestampMs && serverTimeSyncedAt) {
+    return serverTimestampMs + (Date.now() - serverTimeSyncedAt);
+  }
+  return Date.now();
+}
+
+function updateHeaderDateTime(elementId) {
+  const el = document.getElementById(elementId || "dateTime");
+  if (!el) return;
+  el.textContent = formatHeaderDateTime(getServerNowMs());
+}
+
+function parseServerTime(data) {
+  if (data.iso) {
+    const isoMs = new Date(data.iso).getTime();
+    if (!Number.isNaN(isoMs)) return isoMs;
+  }
+  if (data.timestamp_ms) {
+    const timestampMs = Number(data.timestamp_ms);
+    if (!Number.isNaN(timestampMs)) return timestampMs;
+  }
+  throw new Error("invalid server time");
+}
+
+async function syncHeaderServerTime() {
+  try {
+    const startedAt = Date.now();
+    const response = await fetch(SERVER_TIME_URL, { cache: "no-store" });
+    if (!response.ok) throw new Error("server time fetch failed");
+    const data = await response.json();
+    serverTimestampMs = parseServerTime(data);
+    serverTimeSyncedAt = startedAt;
+  } catch (error) {
+    console.error("Error syncing server time:", error);
+  }
+}
+
+function initHeaderDateTime(elementId) {
+  const targetId = elementId || "dateTime";
+  if (headerDateTimeInterval) clearInterval(headerDateTimeInterval);
+  if (headerDateTimeSyncInterval) clearInterval(headerDateTimeSyncInterval);
+  updateHeaderDateTime(targetId);
+  syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  headerDateTimeInterval = setInterval(function() { updateHeaderDateTime(targetId); }, 1000);
+  headerDateTimeSyncInterval = setInterval(function() {
+    syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  }, 3600000);
+}
+
+initHeaderDateTime("dateTime");
+
+let globalData = [];
+let currentRegionIndex = 0;
+const storedTemps = {};
+
+/* ================= DYNAMIC MAC ADDRESS ================= */
+function getMacAddress(cb) {
+  try {
+    if (typeof tizen !== 'undefined' && tizen.systeminfo) {
+      tizen.systeminfo.getPropertyValue(
+        "ETHERNET_NETWORK",
+        net => cb(net.macAddress || "00:00:00:00:00:00"),
+        () => cb("00:00:00:00:00:00")
+      );
+    } else {
+      cb("12:12:12:12:12:12"); // Local testing default
+    }
+  } catch {
+    cb("12:12:12:12:12:12");
+  }
+}
+
+async function loadContent() {
+  try {
+    const res = await fetch('continent.json');
+    globalData = await res.json();
+    renderPage();
+  } catch (e) { console.error("JSON Load Error"); }
+}
+
+function renderPage() {
+  if (!globalData.length) return;
+
+  const tabsContainer = document.getElementById('tabs');
+  const slideOffset = Math.floor(currentRegionIndex / 3) * 100;
+  tabsContainer.style.transform = `translateX(-${slideOffset}%)`;
+  
+  tabsContainer.innerHTML = globalData.map((reg, i) => `
+    <div class="tab ${i === currentRegionIndex ? 'active' : ''}">${reg.continent.toUpperCase()}</div>
+  `).join('');
+
+  const countries = globalData[currentRegionIndex].countries;
+  let leftHTML = "", rightHTML = "";
+  const now = new Date();
+
+  countries.slice(0, 10).forEach((item, index) => {
+    const cityName = item.capital;
+    if (!storedTemps[cityName]) {
+      storedTemps[cityName] = (Math.floor(Math.random() * 10) + 22) + "°C";
+    }
+    const timeStr = now.toLocaleTimeString('en-GB', { 
+      timeZone: item.time_zone, hour: '2-digit', minute: '2-digit', hour12: false 
+    });
+
+    const row = `<tr><td>${cityName.toUpperCase()}</td><td class="time-val">${timeStr}</td><td class="temp-val">${storedTemps[cityName]}</td></tr>`;
+    if (index < 5) leftHTML += row;
+    else rightHTML += row;
+  });
+
+  document.getElementById('col1').innerHTML = leftHTML;
+  document.getElementById('col2').innerHTML = rightHTML;
+}
+
+/* ================= DYNAMIC API CALL ================= */
+getMacAddress(function(mac) {
+  fetch(`http://10.199.12.11/iptv-cms/api/welcome_api.php?mac_address=${mac}`)
+    .then(res => res.json())
+    .then(data => {
+      if(data.client_name) {
+        document.getElementById("guestInfo").textContent = `Welcome ${data.client_name} `;
+      }
+    }).catch(() => {});
+});
+
+/* ================= NAVIGATION ================= */
+document.addEventListener("keydown", (e) => {
+  // Remote Navigation
+  if (e.key === "ArrowRight") {
+    currentRegionIndex = (currentRegionIndex + 1) % globalData.length;
+    renderPage();
+  } else if (e.key === "ArrowLeft") {
+    currentRegionIndex = (currentRegionIndex - 1 + globalData.length) % globalData.length;
+    renderPage();
+  } 
+  // Back logic (Matches standard IPTV back buttons)
+  else if (e.key === "Backspace" || e.keyCode === 10009 || e.key === "Escape") {
+    window.location.href = "home.html";
+  }
+});
+
+loadContent();
+setInterval(renderPage, 1000);
+</script>
+
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<script src="js/cast.js"></script>
+
+</body>
+</html>

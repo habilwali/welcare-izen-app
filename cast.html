@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cast to this TV</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: url('imgs/wellcarebg.png') no-repeat center center / cover;
+      height: 100vh;
+      overflow: hidden;
+      color: #000;
+    }
+
+    .top-bar {
+      padding: 10px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .top-bar .right img {
+      height: 110px;
+      margin-top: 5px;
+    }
+
+    .left, .center {
+      font-weight: 800;
+      margin-top: 25px;
+      font-size: 30px;
+    }
+
+    .panel {
+      position: absolute;
+      top: 54%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 88%;
+      min-height: 55%;
+      background: rgba(182, 174, 164, 0.45);
+      border-radius: 8px;
+      padding: 30px 50px;
+      box-shadow: 0 0 18px rgba(0, 0, 0, 0.2);
+      text-align: center;
+    }
+
+    .columns {
+      display: flex;
+      align-items: center;
+      gap: 50px;
+      text-align: left;
+    }
+
+    .steps {
+      flex: 1;
+    }
+
+    .qr-col {
+      text-align: center;
+    }
+
+    .step {
+      margin-bottom: 20px;
+    }
+
+    .step b {
+      display: block;
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    .step span {
+      font-size: 25px;
+      line-height: 1.35;
+    }
+
+    .cast-icon {
+      height: 26px;
+      vertical-align: -4px;
+      margin: 0 4px;
+    }
+
+    .note {
+      font-size: 16px;
+      line-height: 1.4;
+      text-align: left;
+      margin-top: 18px;
+      opacity: 0.8;
+    }
+
+    .panel h1 {
+      font-size: 38px;
+      margin-bottom: 6px;
+    }
+
+    .sub {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .qr-frame {
+      display: inline-block;
+      background: #fff;
+      padding: 14px;
+      border-radius: 10px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    /* The server draws the code at roughly 290px. Scaling it up for scanning
+       from across the room must not blur the modules, or a phone camera at
+       distance will fail to lock on. */
+    .qr-frame img {
+      display: block;
+      width: 440px;
+      height: 440px;
+      image-rendering: pixelated;
+      image-rendering: -webkit-optimize-contrast;
+    }
+
+    .code {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      margin-top: 16px;
+    }
+
+    .code small {
+      display: block;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0;
+      margin-top: 6px;
+    }
+
+    .message {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.5;
+      padding: 50px 0;
+    }
+
+    .hint {
+      position: absolute;
+      bottom: 40px;
+      width: 100%;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="top-bar">
+    <div class="left">Cast</div>
+    <div class="center" id="dateTime">&nbsp;</div>
+    <div class="right">
+      <img src="imgs/Mediclicnic.png" alt="Mediclinic Logo">
+    </div>
+  </div>
+
+  <div class="panel">
+    <h1>Cast to this TV</h1>
+    <div class="sub" id="roomLine">&nbsp;</div>
+
+    <div id="ready" class="hidden">
+      <div class="columns">
+        <div class="steps">
+          <div class="step">
+            <b>Step 1</b>
+            <span>Connect your device to the Wi-Fi access point &lsquo;Mediclinic Guest&rsquo;.</span>
+          </div>
+          <div class="step">
+            <b>Step 2</b>
+            <span>Scan the QR code with your device.</span>
+          </div>
+          <div class="step">
+            <b>Step 3</b>
+            <span>Open your apps (i.e. YouTube).</span>
+          </div>
+          <div class="step">
+            <b>Step 4</b>
+            <span>Press the &ldquo;Chromecast icon&rdquo;<img class="cast-icon" src="imgs/cast.png" alt="">to connect to the TV.</span>
+          </div>
+        </div>
+
+        <div class="qr-col">
+          <div class="qr-frame"><img id="castQr" alt=""></div>
+          <div class="code" id="castCode"></div>
+        </div>
+      </div>
+
+      <div class="note">
+        *Some cast-enabled apps and paid content may be restricted by Google to your
+        home country and thus may not be accessible through our casting service.
+        We apologise for any inconvenience caused.
+      </div>
+    </div>
+
+    <div class="message" id="message">Loading...</div>
+  </div>
+
+  <div class="hint">
+    Press Back to return to the menu
+  </div>
+
+  <script src="$WEBAPIS/webapis/webapis.js"></script>
+  <script src="js/cast.js"></script>
+  <script src="js/back.js"></script>
+  <script>
+/* ================= SERVER DATE & TIME ================= */
+const SERVER_TIME_URL = "http://10.199.12.11/iptv-cms/api/get_server_time.php";
+let serverTimestampMs = 0;
+let serverTimeSyncedAt = 0;
+let headerDateTimeInterval = null;
+let headerDateTimeSyncInterval = null;
+
+function parseDubaiPartsFromMs(ms) {
+  const dubaiDate = new Date(ms + (4 * 60 * 60 * 1000));
+  return {
+    day: dubaiDate.getUTCDay(),
+    date: dubaiDate.getUTCDate(),
+    month: dubaiDate.getUTCMonth(),
+    year: dubaiDate.getUTCFullYear(),
+    hours: dubaiDate.getUTCHours(),
+    minutes: dubaiDate.getUTCMinutes()
+  };
+}
+
+function formatHeaderDateTime(ms) {
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  const parts = parseDubaiPartsFromMs(ms);
+  const minutes = String(parts.minutes).padStart(2, "0");
+  const ampm = parts.hours >= 12 ? "PM" : "AM";
+  const hour12 = parts.hours % 12 || 12;
+  return `${days[parts.day]}, ${String(parts.date).padStart(2, "0")} ${months[parts.month]} ${parts.year} | ${String(hour12).padStart(2, "0")}:${minutes} ${ampm}`;
+}
+
+function getServerNowMs() {
+  if (serverTimestampMs && serverTimeSyncedAt) {
+    return serverTimestampMs + (Date.now() - serverTimeSyncedAt);
+  }
+  return Date.now();
+}
+
+function updateHeaderDateTime(elementId) {
+  const el = document.getElementById(elementId || "dateTime");
+  if (!el) return;
+  el.textContent = formatHeaderDateTime(getServerNowMs());
+}
+
+function parseServerTime(data) {
+  if (data.iso) {
+    const isoMs = new Date(data.iso).getTime();
+    if (!Number.isNaN(isoMs)) return isoMs;
+  }
+  if (data.timestamp_ms) {
+    const timestampMs = Number(data.timestamp_ms);
+    if (!Number.isNaN(timestampMs)) return timestampMs;
+  }
+  throw new Error("invalid server time");
+}
+
+async function syncHeaderServerTime() {
+  try {
+    const startedAt = Date.now();
+    const response = await fetch(SERVER_TIME_URL, { cache: "no-store" });
+    if (!response.ok) throw new Error("server time fetch failed");
+    const data = await response.json();
+    serverTimestampMs = parseServerTime(data);
+    serverTimeSyncedAt = startedAt;
+  } catch (error) {
+    console.error("Error syncing server time:", error);
+  }
+}
+
+function initHeaderDateTime(elementId) {
+  const targetId = elementId || "dateTime";
+  if (headerDateTimeInterval) clearInterval(headerDateTimeInterval);
+  if (headerDateTimeSyncInterval) clearInterval(headerDateTimeSyncInterval);
+  updateHeaderDateTime(targetId);
+  syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  headerDateTimeInterval = setInterval(function() { updateHeaderDateTime(targetId); }, 1000);
+  headerDateTimeSyncInterval = setInterval(function() {
+    syncHeaderServerTime().then(function() { updateHeaderDateTime(targetId); });
+  }, 3600000);
+}
+
+initHeaderDateTime("dateTime");
+  </script>
+  <script>
+    function showMessage(text) {
+      document.getElementById('ready').className = 'hidden';
+      var m = document.getElementById('message');
+      m.className = 'message';
+      m.textContent = text;
+    }
+
+    function showQr(qr, code) {
+      document.getElementById('message').className = 'hidden';
+      document.getElementById('ready').className = '';
+      document.getElementById('castQr').src = qr;
+      document.getElementById('castCode').innerHTML = code +
+        '<small>Scan with your phone camera to start casting</small>';
+    }
+
+    /* The QR image and the room name both come from the shared watcher in
+       cast.js, which is already polling for the input switching. */
+    castSubscribe(function (r) {
+      document.getElementById('roomLine').textContent = r.room ? 'Room ' + r.room : '';
+
+      if (r.active) {
+        showMessage('Casting in progress. Stop casting on your phone to return to the TV menu.');
+      } else if (r.state === 'ready' && r.cast && r.cast.qr) {
+        showQr(r.cast.qr, r.cast.code);
+      } else if (r.state === 'ready') {
+        /* Room is castable but the server sent no image. Show the code so the
+           guest can still pair by typing it. */
+        showMessage('Open ' + r.cast.url + ' on your phone, or enter code ' + r.cast.code);
+      } else {
+        showMessage(r.message || 'Casting is unavailable right now.');
+      }
+    });
+  </script>
+
+</body>
+</html>

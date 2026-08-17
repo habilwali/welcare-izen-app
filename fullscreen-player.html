@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fullscreen Playback</title>
+<script type='text/javascript' src='$B2BAPIS/b2bapis/b2bavplay.js'></script>
+    
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Hide scrollbars */
+            background-color: black;
+        }
+
+        /* The AVPlayer object will cover the entire screen */
+        /* It's not a visible HTML element, it's rendered by the native player */
+        /* This object tag here is primarily for the Tizen platform to instantiate it */
+        #fullscreen-av-player {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1; /* Should be on top */
+            display: block; /* Initially block for this page to allow the player to attach */
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 24px;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .loading-content {
+            text-align: center;
+        }
+
+        .loading-spinner {
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid #0094d4;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(220, 53, 69, 0.95);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            font-size: 20px;
+            font-weight: 600;
+            z-index: 1001;
+            display: none; /* Hidden by default */
+        }
+
+        /* Brief on-screen banner shown when changing channel with Up/Down */
+        .channel-switch-overlay {
+            position: fixed;
+            top: 30px;
+            left: 30px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            padding: 14px 26px;
+            border-radius: 10px;
+            z-index: 1002;
+            font-size: 26px;
+            font-weight: 700;
+            display: none;
+            backdrop-filter: blur(6px);
+        }
+
+        .channel-switch-overlay .channel-switch-number {
+            font-size: 18px;
+            font-weight: 500;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+    <object id="fullscreen-av-player" type="application/avplayer" tabindex="-1"></object>
+
+    <div id="loading-overlay" class="loading-overlay" style="display: flex;">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <div id="loading-text">Loading stream...</div>
+        </div>
+    </div>
+    <div id="error-message" class="error-message"></div>
+
+    <div id="channel-switch-overlay" class="channel-switch-overlay">
+        <div id="channel-switch-name">Channel</div>
+        <div id="channel-switch-number" class="channel-switch-number"></div>
+    </div>
+
+    <script>
+        let avPlayer = null; // Declare avPlayer globally for this page
+
+        // Channel list (handed over from Channels.html) so Up/Down can switch channels here
+        let channelsList = [];
+        let currentChannelIndex = -1;
+        let isSwitchingChannel = false; // guards against overlapping switch requests
+        let channelSwitchOverlayTimer = null;
+
+        // Force all D-pad key events to reach our own handler instead of being
+        // consumed by the TV's native focus system trying to focus the AVPlayer
+        // object element. Without this, real Tizen TV hardware can "eat" Up/Down
+        // presses and our keydown handler below never fires.
+        function claimKeyFocus() {
+            if (document.activeElement !== document.body) {
+                try {
+                    if (document.activeElement && document.activeElement.blur) {
+                        document.activeElement.blur();
+                    }
+                } catch (e) { /* ignore */ }
+                document.body.focus();
+            }
+        }
+
+        document.body.setAttribute('tabindex', '-1');
+        document.addEventListener('focusin', function(event) {
+            if (event.target !== document.body) {
+                claimKeyFocus();
+            }
+        });
+        setInterval(claimKeyFocus, 1000);
+
+        function registerTizenKeys() {
+            if (typeof tizen === 'undefined' || !tizen.tvinputdevice || !tizen.tvinputdevice.registerKey) {
+                return;
+            }
+            ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Back'].forEach(function(keyName) {
+                try {
+                    tizen.tvinputdevice.registerKey(keyName);
+                } catch (e) {
+                    console.warn('registerKey failed for', keyName, e);
+                }
+            });
+        }
+
+        function loadChannelsList() {
+            try {
+                const storedList = sessionStorage.getItem('channelsList');
+                channelsList = storedList ? JSON.parse(storedList) : [];
+            } catch (e) {
+                console.warn('Could not parse channelsList from sessionStorage:', e);
+                channelsList = [];
+            }
+
+            const storedIndex = sessionStorage.getItem('currentChannelIndex');
+            currentChannelIndex = storedIndex !== null ? (parseInt(storedIndex, 10) || 0) : -1;
+        }
+
+        function showLoading(show, message = 'Loading...') {
+            const overlay = document.getElementById('loading-overlay');
+            const loadingText = document.getElementById('loading-text');
+            if (show) {
+                loadingText.textContent = message;
+                overlay.style.display = 'flex';
+            } else {
+                overlay.style.display = 'none';
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = "Error: " + message + " Press Back to return.";
+            errorDiv.style.display = 'block';
+            showLoading(false);
+        }
+
+        function showChannelSwitchOverlay(channel, index) {
+            const overlay = document.getElementById('channel-switch-overlay');
+            const nameEl = document.getElementById('channel-switch-name');
+            const numberEl = document.getElementById('channel-switch-number');
+
+            nameEl.textContent = (channel && (channel.name1 || channel.name)) || 'Channel';
+            numberEl.textContent = channelsList.length ? `${index + 1} / ${channelsList.length}` : '';
+
+            overlay.style.display = 'block';
+
+            if (channelSwitchOverlayTimer) clearTimeout(channelSwitchOverlayTimer);
+            channelSwitchOverlayTimer = setTimeout(function() {
+                overlay.style.display = 'none';
+            }, 3000);
+        }
+
+        function playFullscreenStream(streamUrlOverride) {
+            // *** IMPORTANT CHANGE: Retrieve URL from sessionStorage ***
+            const streamUrl = streamUrlOverride || sessionStorage.getItem('currentStreamUrl');
+
+            if (!streamUrl) {
+                showError("No stream URL found. Returning to previous page.");
+                setTimeout(returnToMain, 3000); // Return after a delay
+                return;
+            }
+
+            isSwitchingChannel = false;
+            console.log('Attempting to play fullscreen stream:', streamUrl);
+            showLoading(true, 'Starting stream...');
+
+            if (window.webapis && window.webapis.avplay) {
+                avPlayer = window.webapis.avplay;
+
+                avPlayer.setListener({
+                    onbufferingstart: function() {
+                        console.log('Fullscreen AVPlayer buffering started');
+                        showLoading(true, 'Buffering...');
+                    },
+                    onbufferingprogress: function(percent) {
+                        // console.log('Fullscreen AVPlayer buffering progress:', percent);
+                    },
+                    onbufferingcomplete: function() {
+                        console.log('Fullscreen AVPlayer buffering complete');
+                        showLoading(false); // Hide loading when buffering complete
+                    },
+                    oncurrentplaytime: function(time) {
+                        // console.log('Fullscreen AVPlayer playing at:', time);
+                        showLoading(false); // Ensure loading is hidden once playback starts
+                    },
+                    onerror: function(eventType) {
+                        console.error('Fullscreen AVPlayer error:', eventType);
+                        showError("Stream playback error: " + eventType);
+                        showLoading(false);
+                    },
+                    onevent: function(eventType, eventData) {
+                        console.log('Fullscreen AVPlayer event:', eventType, eventData);
+                    },
+                    onstreamcompleted: function() {
+                        console.log('Fullscreen AVPlayer stream completed.');
+                        // For live streams, this might not fire. If it does, consider returning to main.
+                        showError("Stream completed. Returning to channel list.");
+                        setTimeout(returnToMain, 3000);
+                    }
+                });
+
+                try {
+                    // If a stream is already open (e.g. switching channels), stop/close it first
+                    try {
+                        const existingState = avPlayer.getState();
+                        if (existingState && existingState !== 'NONE' && existingState !== 'IDLE') {
+                            avPlayer.stop();
+                            avPlayer.close();
+                        }
+                    } catch (stateErr) {
+                        // getState/stop/close can throw if nothing is open yet; safe to ignore
+                    }
+
+                    avPlayer.open(streamUrl);
+                    // Set display rect to full screen
+                    avPlayer.setDisplayRect(0, 0, window.innerWidth, window.innerHeight);
+                    
+                    avPlayer.prepareAsync(
+                        function() {
+                            console.log('Fullscreen AVPlayer prepared successfully, attempting play.');
+                            avPlayer.play();
+                            showLoading(false);
+                            document.body.style.backgroundColor = 'black'; // Ensure black background
+                        },
+                        function(error) {
+                            console.error('Fullscreen AVPlayer prepare error:', error);
+                            showError("Failed to prepare stream. " + error);
+                            showLoading(false);
+                        }
+                    );
+                } catch (e) {
+                    console.error('Fullscreen AVPlayer initialization error:', e);
+                    showError("AVPlayer init failed: " + e.message);
+                    showLoading(false);
+                }
+            } else {
+                showError("Tizen AVPlayer API not available. Cannot play stream.");
+                showLoading(false);
+            }
+        }
+
+        // Switch to the previous (-1) or next (+1) channel in the list
+        function switchChannel(direction) {
+            if (!channelsList || channelsList.length === 0) {
+                console.warn('No channel list available for switching.');
+                return;
+            }
+
+            if (isSwitchingChannel) {
+                return; // ignore rapid repeat presses while a switch is in progress
+            }
+
+            const newIndex = currentChannelIndex + direction;
+            if (newIndex < 0 || newIndex >= channelsList.length) {
+                return; // already at the first/last channel
+            }
+
+            const nextChannel = channelsList[newIndex];
+            if (!nextChannel || !nextChannel.stream_url) {
+                console.warn('Channel at index', newIndex, 'has no stream_url.');
+                return;
+            }
+
+            isSwitchingChannel = true;
+            currentChannelIndex = newIndex;
+
+            // Keep sessionStorage in sync so returning to Channels.html lands on the right channel
+            sessionStorage.setItem('currentStreamUrl', nextChannel.stream_url);
+            sessionStorage.setItem('currentChannelIndex', String(currentChannelIndex));
+            sessionStorage.setItem('returnChannelIndex', String(currentChannelIndex));
+
+            showChannelSwitchOverlay(nextChannel, currentChannelIndex);
+            showLoading(true, 'Changing channel...');
+            playFullscreenStream(nextChannel.stream_url);
+        }
+
+        // Function to stop and close the AVPlayer instance
+        function stopFullscreenPlayer() {
+            if (avPlayer) {
+                try {
+                    avPlayer.stop();
+                    avPlayer.close();
+                    console.log('Fullscreen AVPlayer stopped and closed.');
+                } catch (e) {
+                    console.warn('Error stopping fullscreen AVPlayer:', e);
+                }
+                avPlayer = null;
+            }
+        }
+
+        // Function to return to the main channel page
+        function returnToMain() {
+            stopFullscreenPlayer(); // Stop the player before navigating back
+            sessionStorage.removeItem('currentStreamUrl'); // Clean up the stored URL
+            window.location.href = 'Channels.html'; // Go back to the main page
+        }
+
+        // Play stream when the page is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            registerTizenKeys();
+            claimKeyFocus();
+            loadChannelsList();
+            playFullscreenStream();
+        });
+
+        // Remote control key handling for fullscreen page
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+            const keyCode = event.keyCode;
+
+            // Prevent default scrolling/navigation for the keys we handle
+            if (key === 'ArrowUp' || key === 'ArrowDown' || keyCode === 38 || keyCode === 40 ||
+                keyCode === 10009 || keyCode === 427 || keyCode === 428) {
+                event.preventDefault();
+            }
+
+            switch (keyCode) {
+                case 10009: // Return (Back) key on Tizen
+                    returnToMain();
+                    return;
+                case 427: // Channel Up (dedicated remote button, some Tizen remotes)
+                    switchChannel(-1);
+                    return;
+                case 428: // Channel Down (dedicated remote button, some Tizen remotes)
+                    switchChannel(1);
+                    return;
+            }
+
+            // Up/Down arrow keys change channel (mirrors the sidebar order in Channels.html:
+            // Up = previous channel, Down = next channel)
+            switch (key) {
+                case 'ArrowUp':
+                    switchChannel(-1);
+                    break;
+                case 'ArrowDown':
+                    switchChannel(1);
+                    break;
+                // Add other keys for pause/play/volume if needed in fullscreen
+                // For live streams, pause might not be relevant or supported, but volume should work.
+                // case 19: // Pause
+                //     if (avPlayer) avPlayer.pause();
+                //     break;
+                // case 415: // Play
+                //     if (avPlayer) avPlayer.play();
+                //     break;
+                // case 447: // Mute
+                //     // Implement mute/unmute logic if needed
+                //     break;
+                // case 7: // Volume Up
+                // case 8: // Volume Down
+                //     // AVPlayer handles volume directly via TV system, usually not via JS
+                //     break;
+            }
+        });
+
+        // Handle page visibility change (e.g., if user switches app or goes to home screen)
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                // If the page is hidden, stop the player to save resources
+                stopFullscreenPlayer();
+            } else {
+                // If the page becomes visible again, you might want to restart the stream
+                // (e.g., if it was paused or if it's a live stream)
+                // For live streams, re-opening might be necessary.
+                if (!avPlayer || avPlayer.state === 'NONE' || avPlayer.state === 'IDLE' || avPlayer.state === 'END') {
+                   // This is where you would restart if needed, for instance, by calling playFullscreenStream() again
+                   // For a live UDP stream, simply calling playFullscreenStream() again is often the best approach.
+                   playFullscreenStream();
+                } else if (avPlayer.state === 'PAUSED') {
+                    avPlayer.play(); // If it was paused, resume
+                }
+            }
+        });
+    </script>
+</body>
+</html>
