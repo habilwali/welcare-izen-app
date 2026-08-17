@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Mediclinic Welcome</title>
+<link rel="stylesheet" href="css/i18n.css">
+<script src="js/i18n.js"></script>
 
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -59,7 +61,7 @@
 
   <!-- TOP BAR -->
   <div class="top-bar">
-    <div class="left" id="guestInfo">Welcome Guest | Room 1001</div>
+    <div class="left" id="guestInfo" data-i18n="welcome_guest">Welcome Guest</div>
     <div class="center" id="dateTime">-- -- ---- | --:--</div>
     <div class="right">
       <img class="logo" src="imgs/Mediclicnic.png" alt="Logo">
@@ -71,10 +73,10 @@
 
   <!-- BOTTOM MENU -->
   <div id="tv-bottom-bar">
-    <div class="tv-item"><div class="icon-box">☰</div> Back</div>
-    <div class="tv-item"><div class="icon-box">OK + ▲/ ▼</div> Zoom In/out</div>
-    <div class="tv-item"><div class="icon-box">▲ ▼</div> Scroll Content</div>
-    <div class="tv-item"><div class="icon-box">📄</div> <span id="totalPages">0</span> Pages</div>
+    <div class="tv-item"><div class="icon-box">☰</div> <span data-i18n="back">Back</span></div>
+    <div class="tv-item"><div class="icon-box">OK + ▲/ ▼</div> <span data-i18n="zoom">Zoom In/out</span></div>
+    <div class="tv-item"><div class="icon-box">▲ ▼</div> <span data-i18n="scroll_content">Scroll Content</span></div>
+    <div class="tv-item"><div class="icon-box">📄</div> <span id="totalPages">0</span> <span data-i18n="pages">Pages</span></div>
   </div>
 
   <script>
@@ -98,6 +100,7 @@
     }
 
     function formatHeaderDateTime(ms) {
+      if (window.I18n && I18n.formatDateTime) return I18n.formatDateTime(ms);
       const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
       const months = [
         "January", "February", "March", "April", "May", "June",
@@ -194,8 +197,7 @@
           .then(res => res.json())
           .then(data => {
             if(data && data.room_number){
-              document.getElementById("guestInfo").textContent =
-                `Welcome ${data.client_name} `;
+              I18n.setGuestInfo(data.client_name);
             }
           })
           .catch(err => console.error("API error:", err));

@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Cast to this TV</title>
+  <link rel="stylesheet" href="css/i18n.css">
+  <script src="js/i18n.js"></script>
   <style>
     * {
       margin: 0;
@@ -166,7 +168,7 @@
 <body>
 
   <div class="top-bar">
-    <div class="left">Cast</div>
+    <div class="left" data-i18n="cast">Cast</div>
     <div class="center" id="dateTime">&nbsp;</div>
     <div class="right">
       <img src="imgs/Mediclicnic.png" alt="Mediclinic Logo">
@@ -174,27 +176,28 @@
   </div>
 
   <div class="panel">
-    <h1>Cast to this TV</h1>
+    <h1 data-i18n="cast_title">Cast to this TV</h1>
     <div class="sub" id="roomLine">&nbsp;</div>
 
     <div id="ready" class="hidden">
       <div class="columns">
         <div class="steps">
           <div class="step">
-            <b>Step 1</b>
-            <span>Connect your device to the Wi-Fi access point &lsquo;Mediclinic Guest&rsquo;.</span>
+            <b data-i18n="step1">Step 1</b>
+            <span data-i18n="step1_text">Connect your device to the Wi-Fi access point &lsquo;Mediclinic Guest&rsquo;.</span>
           </div>
           <div class="step">
-            <b>Step 2</b>
-            <span>Scan the QR code with your device.</span>
+            <b data-i18n="step2">Step 2</b>
+            <span data-i18n="step2_text">Scan the QR code with your device.</span>
           </div>
           <div class="step">
-            <b>Step 3</b>
-            <span>Open your apps (i.e. YouTube).</span>
+            <b data-i18n="step3">Step 3</b>
+            <span data-i18n="step3_text">Open your apps (i.e. YouTube).</span>
           </div>
           <div class="step">
-            <b>Step 4</b>
-            <span>Press the &ldquo;Chromecast icon&rdquo;<img class="cast-icon" src="imgs/cast.png" alt="">to connect to the TV.</span>
+            <b data-i18n="step4">Step 4</b>
+            <span data-i18n="step4_text">Press the "Chromecast icon" to connect to the TV.</span>
+            <img class="cast-icon" src="imgs/cast.png" alt="">
           </div>
         </div>
 
@@ -204,17 +207,17 @@
         </div>
       </div>
 
-      <div class="note">
+      <div class="note" data-i18n="cast_note">
         *Some cast-enabled apps and paid content may be restricted by Google to your
         home country and thus may not be accessible through our casting service.
         We apologise for any inconvenience caused.
       </div>
     </div>
 
-    <div class="message" id="message">Loading...</div>
+    <div class="message" id="message" data-i18n="loading">Loading...</div>
   </div>
 
-  <div class="hint">
+  <div class="hint" data-i18n="press_back">
     Press Back to return to the menu
   </div>
 
@@ -242,6 +245,7 @@ function parseDubaiPartsFromMs(ms) {
 }
 
 function formatHeaderDateTime(ms) {
+  if (window.I18n && I18n.formatDateTime) return I18n.formatDateTime(ms);
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const months = [
     "January", "February", "March", "April", "May", "June",
@@ -307,6 +311,8 @@ function initHeaderDateTime(elementId) {
 initHeaderDateTime("dateTime");
   </script>
   <script>
+    var lastCastResult = null;
+
     function showMessage(text) {
       document.getElementById('ready').className = 'hidden';
       var m = document.getElementById('message');
@@ -319,25 +325,31 @@ initHeaderDateTime("dateTime");
       document.getElementById('ready').className = '';
       document.getElementById('castQr').src = qr;
       document.getElementById('castCode').innerHTML = code +
-        '<small>Scan with your phone camera to start casting</small>';
+        '<small>' + I18n.t('scan_qr') + '</small>';
     }
 
-    /* The QR image and the room name both come from the shared watcher in
-       cast.js, which is already polling for the input switching. */
-    castSubscribe(function (r) {
-      document.getElementById('roomLine').textContent = r.room ? 'Room ' + r.room : '';
+    function renderCast(r) {
+      document.getElementById('roomLine').textContent = r.room ? I18n.t('room', { room: r.room }) : '';
 
       if (r.active) {
-        showMessage('Casting in progress. Stop casting on your phone to return to the TV menu.');
+        showMessage(I18n.t('casting_in_progress'));
       } else if (r.state === 'ready' && r.cast && r.cast.qr) {
         showQr(r.cast.qr, r.cast.code);
       } else if (r.state === 'ready') {
-        /* Room is castable but the server sent no image. Show the code so the
-           guest can still pair by typing it. */
-        showMessage('Open ' + r.cast.url + ' on your phone, or enter code ' + r.cast.code);
+        showMessage(I18n.t('open_cast', { url: r.cast.url, code: r.cast.code }));
       } else {
-        showMessage(r.message || 'Casting is unavailable right now.');
+        showMessage(I18n.t('cast_unavailable'));
       }
+    }
+
+    document.addEventListener('languagechange', function () {
+      updateHeaderDateTime("dateTime");
+      if (lastCastResult) renderCast(lastCastResult);
+    });
+
+    castSubscribe(function (r) {
+      lastCastResult = r;
+      renderCast(r);
     });
   </script>
 

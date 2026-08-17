@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Patient PDF Viewer | Mediclinic</title>
+<link rel="stylesheet" href="css/i18n.css">
+<script src="js/i18n.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 body{
@@ -90,7 +92,7 @@ body{
 
 <!-- TOP BAR -->
 <div class="top-bar">
-  <div class="left" id="guestInfo">Welcome Guest | Room --</div>
+  <div class="left" id="guestInfo" data-i18n="welcome_guest">Welcome Guest</div>
   <div class="center" id="dateTime">-- -- ---- | --:--</div>
   <div class="right">
     <img src="imgs/Mediclicnic.png" alt="Mediclinic Logo">
@@ -101,19 +103,19 @@ body{
 <div class="pdf-container" id="pdfContainer"></div>
 
 <!-- INFO BOX -->
-<div id="info">Loading PDF…</div>
+<div id="info" data-i18n="loading_pdf">Loading PDF…</div>
 
 <div id="tv-bottom-bar">
   <div class="tv-item">
-    <span class="icon-box"><img src="imgs/menu.png" alt="Back" /></span> Back
+    <span class="icon-box"><img src="imgs/menu.png" alt="Back" /></span> <span data-i18n="back">Back</span>
   </div>
  <div class="tv-item">
     <span class="icon-box"> <span class="ok" style="color: white;">OK+</span>
-<img src="imgs/up1.png" alt="Scroll Content" /></span> Zoom In / Zoom Out
+<img src="imgs/up1.png" alt="Scroll Content" /></span> <span data-i18n="zoom">Zoom In / Zoom Out</span>
   </div>
   
   <div class="tv-item">
-    <span class="icon-box"><img src="imgs/up1.png" alt="Scroll Content" /></span> Scroll Content
+    <span class="icon-box"><img src="imgs/up1.png" alt="Scroll Content" /></span> <span data-i18n="scroll_content">Scroll Content</span>
   </div>
 </div>
 
@@ -140,6 +142,7 @@ function parseDubaiPartsFromMs(ms) {
 }
 
 function formatHeaderDateTime(ms) {
+  if (window.I18n && I18n.formatDateTime) return I18n.formatDateTime(ms);
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const months = [
     "January", "February", "March", "April", "May", "June",
@@ -221,7 +224,7 @@ getMacAddress(function(mac){
     .then(res=>res.json())
     .then(data=>{
       if(data.client_name && data.room_number){
-        document.getElementById("guestInfo").textContent = `Welcome ${data.client_name} `;
+        I18n.setGuestInfo(data.client_name);
       }
     }).catch(()=>{});
 });
@@ -248,7 +251,7 @@ function renderPages(){
     pdfContainer.appendChild(img);
   });
   totalPagesSpan.textContent=pages.length;
-  info.textContent=`Zoom: ${Math.round(zoomLevel*100)}%`;
+  info.textContent=I18n.t('zoom_level', { n: Math.round(zoomLevel*100) });
 }
 
 function loadPDF(){
@@ -258,7 +261,7 @@ function loadPDF(){
       pages=d.pages||[];
       renderPages();
     })
-    .catch(()=>info.textContent="Failed to load PDF");
+    .catch(()=>info.textContent=I18n.t('failed_pdf'));
 }
 loadPDF();
 setInterval(loadPDF,60000);
@@ -270,7 +273,7 @@ document.addEventListener("keydown", function(e){
     if(!zoomMode){
       zoomLevel=1;
       document.querySelectorAll(".pdf-page").forEach(img=>img.style.transform=`scale(${zoomLevel})`);
-      info.textContent=`Zoom: ${Math.round(zoomLevel*100)}%`;
+      info.textContent=I18n.t('zoom_level', { n: Math.round(zoomLevel*100) });
     }
   }
 
@@ -278,7 +281,7 @@ document.addEventListener("keydown", function(e){
     if(zoomMode){
       zoomLevel=Math.min(ZOOM_MAX,zoomLevel+ZOOM_STEP);
       document.querySelectorAll(".pdf-page").forEach(img=>img.style.transform=`scale(${zoomLevel})`);
-      info.textContent=`Zoom: ${Math.round(zoomLevel*100)}%`;
+      info.textContent=I18n.t('zoom_level', { n: Math.round(zoomLevel*100) });
     } else {
       pdfContainer.scrollBy({top:-250,behavior:'smooth'});
     }
@@ -288,7 +291,7 @@ document.addEventListener("keydown", function(e){
     if(zoomMode){
       zoomLevel=Math.max(ZOOM_MIN,zoomLevel-ZOOM_STEP);
       document.querySelectorAll(".pdf-page").forEach(img=>img.style.transform=`scale(${zoomLevel})`);
-      info.textContent=`Zoom: ${Math.round(zoomLevel*100)}%`;
+      info.textContent=I18n.t('zoom_level', { n: Math.round(zoomLevel*100) });
     } else {
       pdfContainer.scrollBy({top:250,behavior:'smooth'});
     }

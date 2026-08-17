@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Mediclinic Welcome</title>
+  <link rel="stylesheet" href="css/i18n.css">
+  <script src="js/i18n.js"></script>
 
   <style>
     * {
@@ -126,7 +128,7 @@
 
   <!-- ================= TOP BAR ================= -->
   <div class="top-bar">
-    <div class="left" id="guestInfo">Welcome Guest | Room --</div>
+    <div class="left" id="guestInfo" data-i18n="welcome_guest">Welcome Guest</div>
     <div class="center" id="dateTime">-- -- ---- | --:--</div>
     <div class="right">
       <img src="imgs/Mediclicnic.png" alt="Mediclinic Logo">
@@ -135,7 +137,7 @@
 
   <!-- ================= WELCOME BOX ================= -->
   <div class="welcome-box">
-    <p class="dear">Dear Guest,</p>
+    <p class="dear" data-i18n="dear_guest">Dear Guest,</p>
 
     <!-- API TEXT ONLY -->
     <p class="welcome-message" id="welcomeMessage">
@@ -146,10 +148,15 @@
       If you have any questions or concerns, please ask any member of our team.
     </p>
 
-   
+
 
     <div class="press-enter">
-      Press <img src="imgs/enter.png" alt="Enter"> to proceed
+      <span data-i18n="press">Press</span> <img src="imgs/enter.png" alt="Enter"> <span data-i18n="to_proceed">to proceed</span>
+    </div>
+
+    <div class="lang-bar" id="langBar">
+      <button class="lang-btn" data-lang="en" type="button">English</button>
+      <button class="lang-btn" data-lang="ar" type="button">العربية</button>
     </div>
   </div>
 
@@ -174,6 +181,7 @@ function parseDubaiPartsFromMs(ms) {
 }
 
 function formatHeaderDateTime(ms) {
+  if (window.I18n && I18n.formatDateTime) return I18n.formatDateTime(ms);
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const months = [
     "January", "February", "March", "April", "May", "June",
@@ -238,6 +246,15 @@ function initHeaderDateTime(elementId) {
 
 initHeaderDateTime("dateTime");
 
+let lastWelcomeData = null;
+
+document.addEventListener('languagechange', function () {
+  document.getElementById("welcomeMessage").textContent = lastWelcomeData
+    ? I18n.pickWelcomeMessage(lastWelcomeData)
+    : I18n.t('welcome_default');
+  updateHeaderDateTime("dateTime");
+});
+
 /* ================= MAC ADDRESS ================= */
 function getMacAddress(cb) {
   try {
@@ -260,25 +277,25 @@ getMacAddress(function(mac) {
   fetch(`http://10.199.12.11/iptv-cms/api/welcome_api.php?mac_address=${mac}`)
     .then(res => res.json())
     .then(data => {
-
-      if (data.client_name && data.room_number) {
-        document.getElementById("guestInfo").textContent =
-          `Welcome ${data.client_name} `;
+      lastWelcomeData = data;
+      if (data.client_name) {
+        I18n.setGuestInfo(data.client_name);
       }
-
-      if (data.welcome_message) {
-        document.getElementById("welcomeMessage").textContent =
-          data.welcome_message;
-      }
+      document.getElementById("welcomeMessage").textContent =
+        I18n.pickWelcomeMessage(data);
     })
     .catch(() => {
-      document.getElementById("welcomeMessage").textContent =
-        "Welcome to Mediclinic Airport Road Hospital.";
+      document.getElementById("welcomeMessage").textContent = I18n.t('welcome_default');
     });
 });
 
 /* ================= ENTER KEY ================= */
 document.addEventListener("keydown", function(e) {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    I18n.toggle();
+    e.preventDefault();
+    return;
+  }
   if (e.key === "Enter") {
     window.location.href = "home.html";
   }

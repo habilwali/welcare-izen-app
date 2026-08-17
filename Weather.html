@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <title>3-Day Weather Forecast</title>
+  <link rel="stylesheet" href="css/i18n.css">
+  <script src="js/i18n.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     * {
@@ -146,7 +148,7 @@
 
  <!-- Top Bar -->
   <div class="top-bar">
-    <div class="left" id="guestInfo">Welcome Guest | Room 1001</div>
+    <div class="left" id="guestInfo" data-i18n="welcome_guest">Welcome Guest</div>
     <div class="center" id="dateTime">-- -- ---- | --:--</div>
     <div class="right">
       <img class="logo" src="imgs/DMUlogo1.png" alt="Logo" />
@@ -155,8 +157,8 @@
 
 
   <div class="main-content">
-    <div id="cityName" class="city-name">Loading...</div>
-    <h1>3-Day Weather Forecast</h1>
+    <div id="cityName" class="city-name" data-i18n="loading">Loading...</div>
+    <h1 data-i18n="weather_title">3-Day Weather Forecast</h1>
     <div id="forecast" class="forecast-container"></div>
     <div id="message" class="message"></div>
   </div>
@@ -223,8 +225,8 @@
       .then(res => res.json())
       .then(data => {
         if (data) {
-          if (data.room_number) {
-            document.getElementById("guestInfo").textContent = `Welcome To  ${data.client_name} `;
+          if (data.client_name) {
+            I18n.setGuestInfo(data.client_name);
           }
 
           // Dynamic welcome content
@@ -298,21 +300,21 @@
           if (data.city && data.city.name) {
             cityNameDiv.textContent = data.city.name;
           } else {
-            cityNameDiv.textContent = 'Unknown City';
+            cityNameDiv.textContent = I18n.t('unknown_city');
           }
 
           renderThreeDayForecast(data);
         })
         .catch(err => {
           console.error(err);
-          cityNameDiv.textContent = 'City';
-          messageDiv.textContent = 'Error fetching weather data.';
+          cityNameDiv.textContent = I18n.t('unknown_city');
+          messageDiv.textContent = I18n.t('weather_error');
         });
 
       function renderThreeDayForecast(data) {
         const list = data.list || [];
         if (!Array.isArray(list) || list.length === 0) {
-          messageDiv.textContent = 'No forecast data available.';
+          messageDiv.textContent = I18n.t('no_forecast');
           return;
         }
 

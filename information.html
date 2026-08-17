@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mediclinic - Facilities</title>
+<link rel="stylesheet" href="css/i18n.css">
+<script src="js/i18n.js"></script>
 <style>
 :root {
   --primary-blue: #0094d4;
@@ -148,7 +150,7 @@ body {
 <body>
 
   <div class="top-bar">
-    <div class="left" id="guestInfo">Welcome Guest | Room --</div>
+    <div class="left" id="guestInfo" data-i18n="welcome_guest">Welcome Guest</div>
     <div class="center" id="dateTime">-- -- ---- | --:--</div>
     <div class="right">
       <img src="imgs/Mediclicnic.png" alt="Mediclinic">
@@ -166,21 +168,21 @@ body {
       <img id="facilityImage" src="" alt="">
     </div>
     <div class="right-panel" id="scrollContainer">
-        <h2 id="facilityTitle">Loading Facilities...</h2>
+        <h2 id="facilityTitle" data-i18n="loading_facilities">Loading Facilities...</h2>
         <div id="facilityText"></div>
     </div>
   </div>
 
  <div id="tv-bottom-bar">
   <div class="tv-item">
-    <span class="icon-box"><img src="imgs/menu.png" alt="Back" /></span> Back
+    <span class="icon-box"><img src="imgs/menu.png" alt="Back" /></span> <span data-i18n="back">Back</span>
   </div>
 
   <div class="tv-item">
-    <span class="icon-box"><img src="imgs/right.png" alt="Select Category" /></span> Select Category
+    <span class="icon-box"><img src="imgs/right.png" alt="Select Category" /></span> <span data-i18n="select_category">Select Category</span>
   </div>
   <div class="tv-item">
-    <span class="icon-box"><img src="imgs/up1.png" alt="Scroll Content" /></span> Scroll Content
+    <span class="icon-box"><img src="imgs/up1.png" alt="Scroll Content" /></span> <span data-i18n="scroll_content">Scroll Content</span>
   </div>
 </div>
 
@@ -206,6 +208,7 @@ function parseDubaiPartsFromMs(ms) {
 }
 
 function formatHeaderDateTime(ms) {
+  if (window.I18n && I18n.formatDateTime) return I18n.formatDateTime(ms);
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const months = [
     "January", "February", "March", "April", "May", "June",
@@ -280,7 +283,7 @@ const SCROLL_STEP = 100; // Pixels to scroll per key press
 
 /* ================= FACILITIES LOGIC ================= */
 function showFacilityError(message) {
-  document.getElementById("facilityTitle").textContent = "Facilities";
+  document.getElementById("facilityTitle").textContent = I18n.t('facilities');
   document.getElementById("facilityText").innerHTML = `<p>${message}</p>`;
   document.getElementById("facilityImage").removeAttribute("src");
 }
@@ -295,11 +298,11 @@ async function fetchGroups() {
     if (groupsData.length > 0) {
       await loadFacilities(0);
     } else {
-      showFacilityError("No facility groups available.");
+      showFacilityError(I18n.t('no_facility_groups'));
     }
   } catch (err) {
     console.error("fetchGroups error:", err);
-    showFacilityError("Unable to load facility groups. Please try again later.");
+    showFacilityError(I18n.t('failed_facilities'));
   }
 }
 
@@ -393,7 +396,7 @@ document.addEventListener("keydown", function(e) {
   const isAtBottom = scrollContainer.scrollHeight - scrollContainer.scrollTop <= scrollContainer.clientHeight + 1;
   const isAtTop = scrollContainer.scrollTop === 0;
 
-  switch(e.key) {
+  switch(I18n.navKey(e.key)) {
     case "ArrowRight":
       if (currentGroupIndex < groupsData.length - 1) {
         currentGroupIndex++; 

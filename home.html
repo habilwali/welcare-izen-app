@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Mediclinic Welcome with Navigation</title>
+  <link rel="stylesheet" href="css/i18n.css">
+  <script src="js/i18n.js"></script>
   <style>
     
 
@@ -181,7 +183,7 @@
 
   <!-- Top Bar -->
   <div class="top-bar">
-    <div class="left" id="guestInfo">Welcome Guest | Room ----</div>
+    <div class="left" id="guestInfo" data-i18n="welcome_guest">Welcome Guest</div>
     <div class="center" id="dateTime">-- -- ---- | --:--</div>
     <div class="right">
       <img class="logo" src="imgs/Mediclicnic.png" alt="Logo" />
@@ -201,31 +203,31 @@
       <div class="menu" id="menu">
         <div class="menu-item active" onclick="navigateTo('index.html')">
           <img class="logo" src="imgs/home1.png" alt="Home">
-          Home
+          <span data-i18n="home">Home</span>
         </div>
         <div class="menu-item" onclick="navigateTo('Channels.html')">
           <img class="logo" src="imgs/TV3.png" alt="Live TV">
-          TV
+          <span data-i18n="tv">TV</span>
         </div>
-                
-       
           <div class="menu-item" onclick="navigateTo('pdf.html')">
           <img class="logo" src="imgs/IRD.png" alt="IRD">
-       IRD
+       <span data-i18n="ird">IRD</span>
         </div>
           <div class="menu-item" onclick="navigateTo('map.html')">
           <img class="logo" src="imgs/map.png" alt="Map">
-       Map
+       <span data-i18n="map">Map</span>
         </div>
-        
         <div class="menu-item" onclick="navigateTo('world.html')">
           <img class="logo" src="imgs/world.png" alt="wordlclock">
-       World Clock
+       <span data-i18n="world_clock">World Clock</span>
         </div>
-
         <div class="menu-item" onclick="navigateTo('cast.html')">
           <img class="logo" src="imgs/cast.png" alt="Cast">
-       Cast
+       <span data-i18n="cast">Cast</span>
+        </div>
+        <div class="menu-item" onclick="I18n.toggle()">
+          <img class="logo" src="imgs/world.png" alt="Language">
+       <span data-i18n="lang_other">العربية</span>
         </div>
         
        
@@ -256,6 +258,7 @@ function parseDubaiPartsFromMs(ms) {
 }
 
 function formatHeaderDateTime(ms) {
+  if (window.I18n && I18n.formatDateTime) return I18n.formatDateTime(ms);
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const months = [
     "January", "February", "March", "April", "May", "June",
@@ -319,6 +322,16 @@ function initHeaderDateTime(elementId) {
 }
 
 initHeaderDateTime("dateTime");
+document.addEventListener('languagechange', function () {
+  updateHeaderDateTime("dateTime");
+  const menu = document.getElementById('menu');
+  if (menu) {
+    const offset = scrollIndex * 240;
+    menu.style.transform = I18n.isRtl()
+      ? 'translateX(' + offset + 'px)'
+      : 'translateX(-' + offset + 'px)';
+  }
+});
 
  // MAC Address Detection Function
         function getMacAddress(callback) {
@@ -367,8 +380,8 @@ initHeaderDateTime("dateTime");
       .then(res => res.json())
       .then(data => {
         if (data) {
-          if (data.room_number) {
-            document.getElementById("guestInfo").textContent = `Welcome ${data.client_name} `;
+          if (data.client_name) {
+            I18n.setGuestInfo(data.client_name);
           }
 
           // Dynamic welcome content
@@ -402,7 +415,9 @@ initHeaderDateTime("dateTime");
     if (scrollIndex > maxIndex) scrollIndex = maxIndex;
 
     const offset = scrollIndex * 240;
-    menu.style.transform = `translateX(-${offset}px)`;
+    menu.style.transform = I18n.isRtl()
+      ? `translateX(${offset}px)`
+      : `translateX(-${offset}px)`;
   }
 
   // Navigation
@@ -426,11 +441,13 @@ initHeaderDateTime("dateTime");
   document.addEventListener("keydown", function (event) {
     const menuItems = document.querySelectorAll(".menu-item");
     let activeIndex = Array.from(menuItems).findIndex(item => item.classList.contains("active"));
-    if (event.key === "ArrowRight" && activeIndex < menuItems.length - 1) {
+    const goNext = I18n.isRtl() ? event.key === "ArrowLeft" : event.key === "ArrowRight";
+    const goPrev = I18n.isRtl() ? event.key === "ArrowRight" : event.key === "ArrowLeft";
+    if (goNext && activeIndex < menuItems.length - 1) {
       menuItems[activeIndex].classList.remove("active");
       menuItems[activeIndex + 1].classList.add("active");
       if (activeIndex + 1 > scrollIndex + 3) scrollMenu(1);
-    } else if (event.key === "ArrowLeft" && activeIndex > 0) {
+    } else if (goPrev && activeIndex > 0) {
       menuItems[activeIndex].classList.remove("active");
       menuItems[activeIndex - 1].classList.add("active");
       if (activeIndex - 1 < scrollIndex) scrollMenu(-1);

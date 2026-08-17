@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Mediclinic World Clock</title>
+  <link rel="stylesheet" href="css/i18n.css">
+  <script src="js/i18n.js"></script>
 
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -100,7 +102,7 @@
 <body>
 
   <div class="top-bar">
-    <div class="left" id="guestInfo">Welcome Guest | Room --</div>
+    <div class="left" id="guestInfo" data-i18n="welcome_guest">Welcome Guest</div>
     <div class="center" id="dateTime">-- -- ---- | --:--</div>
     <div class="right"><img src="imgs/Mediclicnic.png"></div>
   </div>
@@ -114,13 +116,13 @@
   <div class="main-content">
     <div class="table-container">
       <table>
-        <thead><tr><th>CITY</th><th>TIME</th><th style="text-align:right">TEMP</th></tr></thead>
+        <thead><tr><th data-i18n="city">CITY</th><th data-i18n="time">TIME</th><th style="text-align:right" data-i18n="temp">TEMP</th></tr></thead>
         <tbody id="col1"></tbody>
       </table>
     </div>
     <div class="table-container">
       <table>
-        <thead><tr><th>CITY</th><th>TIME</th><th style="text-align:right">TEMP</th></tr></thead>
+        <thead><tr><th data-i18n="city">CITY</th><th data-i18n="time">TIME</th><th style="text-align:right" data-i18n="temp">TEMP</th></tr></thead>
         <tbody id="col2"></tbody>
       </table>
     </div>
@@ -130,11 +132,11 @@
   
   <div id="tv-bottom-bar">
   <div class="tv-item">
-    <span class="icon-box"><img src="imgs/menu.png" alt="Back" /></span> Back
+    <span class="icon-box"><img src="imgs/menu.png" alt="Back" /></span> <span data-i18n="back">Back</span>
   </div>
  
   <div class="tv-item">
-    <span class="icon-box"><img src="imgs/right.png" alt="Select Category" /></span> Select Category
+    <span class="icon-box"><img src="imgs/right.png" alt="Select Category" /></span> <span data-i18n="select_category">Select Category</span>
   </div>
  
 </div>
@@ -160,6 +162,7 @@ function parseDubaiPartsFromMs(ms) {
 }
 
 function formatHeaderDateTime(ms) {
+  if (window.I18n && I18n.formatDateTime) return I18n.formatDateTime(ms);
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const months = [
     "January", "February", "March", "April", "May", "June",
@@ -261,7 +264,7 @@ function renderPage() {
   tabsContainer.style.transform = `translateX(-${slideOffset}%)`;
   
   tabsContainer.innerHTML = globalData.map((reg, i) => `
-    <div class="tab ${i === currentRegionIndex ? 'active' : ''}">${reg.continent.toUpperCase()}</div>
+    <div class="tab ${i === currentRegionIndex ? 'active' : ''}">${I18n.continentName(reg.continent)}</div>
   `).join('');
 
   const countries = globalData[currentRegionIndex].countries;
@@ -292,7 +295,7 @@ getMacAddress(function(mac) {
     .then(res => res.json())
     .then(data => {
       if(data.client_name) {
-        document.getElementById("guestInfo").textContent = `Welcome ${data.client_name} `;
+        I18n.setGuestInfo(data.client_name);
       }
     }).catch(() => {});
 });
@@ -300,10 +303,10 @@ getMacAddress(function(mac) {
 /* ================= NAVIGATION ================= */
 document.addEventListener("keydown", (e) => {
   // Remote Navigation
-  if (e.key === "ArrowRight") {
+  if (I18n.navKey(e.key) === "ArrowRight") {
     currentRegionIndex = (currentRegionIndex + 1) % globalData.length;
     renderPage();
-  } else if (e.key === "ArrowLeft") {
+  } else if (I18n.navKey(e.key) === "ArrowLeft") {
     currentRegionIndex = (currentRegionIndex - 1 + globalData.length) % globalData.length;
     renderPage();
   } 
@@ -315,6 +318,9 @@ document.addEventListener("keydown", (e) => {
 
 loadContent();
 setInterval(renderPage, 1000);
+document.addEventListener('languagechange', function () {
+  renderPage();
+});
 </script>
 
 <script src="$WEBAPIS/webapis/webapis.js"></script>
